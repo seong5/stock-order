@@ -124,21 +124,32 @@ export function ItemsManager({ storeId }: { storeId: string }) {
               </h2>
               <ul className="flex flex-col gap-2">
                 {group.map((item) => (
-                  <li key={item.id}>
+                  <li
+                    key={item.id}
+                    className="flex min-h-16 items-stretch overflow-hidden rounded-xl border border-border bg-surface"
+                  >
                     <button
                       type="button"
+                      aria-label={`${item.name} 수정`}
                       onClick={() => openDialog(item)}
-                      className="flex min-h-16 w-full items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-left active:bg-background"
+                      className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-4 py-3 text-left active:bg-background"
                     >
-                      <span className="flex min-w-0 flex-col gap-0.5">
-                        <span className="truncate font-semibold">{item.name}</span>
-                        <span className="truncate text-sm text-muted">
-                          기준 {item.minQty} · {item.supplier ?? "거래처 미지정"}
-                          {item.link ? " · 링크 있음" : ""}
-                        </span>
+                      <span className="truncate font-semibold">{item.name}</span>
+                      <span className="truncate text-sm text-muted">
+                        기준 {item.minQty} · {item.supplier ?? "거래처 미지정"}
                       </span>
-                      <span className="shrink-0 text-sm font-semibold text-muted">수정</span>
                     </button>
+                    {item.link && (
+                      <a
+                        href={item.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`${item.name} 상품 페이지 새 창으로 열기`}
+                        className="flex shrink-0 items-center border-l border-border px-4 text-sm font-semibold text-accent active:bg-background"
+                      >
+                        상품 보기 ↗
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>
