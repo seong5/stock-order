@@ -1,15 +1,14 @@
-// 품목 하나의 수정과 삭제 API (주소의 매장에 속한 품목만 다룬다)
+// 품목 하나의 수정과 삭제 API (고정한 매장에 속한 품목만 다룬다)
 
 import { MESSAGES, emptyResponse, errorResponse, jsonResponse, readJsonBody, serverErrorResponse } from "@/lib/api";
 import { ITEM_COLUMNS, parseItemPatch, toItem, toRow, type ItemRow } from "@/lib/items";
-import { isUuid, isValidStoreId } from "@/lib/store";
+import { getStoreId, isUuid } from "@/lib/store";
 import { getSupabase } from "@/lib/supabase";
 
-type Context = RouteContext<"/api/stores/[storeId]/items/[itemId]">;
+type Context = RouteContext<"/api/items/[itemId]">;
 
 export async function PATCH(request: Request, ctx: Context) {
-  const { storeId, itemId } = await ctx.params;
-  if (!isValidStoreId(storeId)) return errorResponse(404, MESSAGES.storeNotFound);
+  const { itemId } = await ctx.params;
   if (!isUuid(itemId)) return errorResponse(404, MESSAGES.itemNotFound);
 
   const parsed = parseItemPatch(await readJsonBody(request));
@@ -26,7 +25,7 @@ export async function PATCH(request: Request, ctx: Context) {
       .from("items")
       .update(changes)
       .eq("id", itemId)
-      .eq("store_id", storeId)
+      .eq("store_id", getStoreId())
       .select(ITEM_COLUMNS)
       .returns<ItemRow[]>()
       .maybeSingle();
@@ -40,8 +39,7 @@ export async function PATCH(request: Request, ctx: Context) {
 }
 
 export async function DELETE(_request: Request, ctx: Context) {
-  const { storeId, itemId } = await ctx.params;
-  if (!isValidStoreId(storeId)) return errorResponse(404, MESSAGES.storeNotFound);
+  const { itemId } = await ctx.params;
   if (!isUuid(itemId)) return errorResponse(404, MESSAGES.itemNotFound);
 
   try {
@@ -49,7 +47,7 @@ export async function DELETE(_request: Request, ctx: Context) {
       .from("items")
       .delete()
       .eq("id", itemId)
-      .eq("store_id", storeId)
+      .eq("store_id", getStoreId())
       .select("id");
     if (error) return serverErrorResponse("items.delete", MESSAGES.deleteFailed, error);
     if (data.length === 0) return errorResponse(404, MESSAGES.itemNotFound);

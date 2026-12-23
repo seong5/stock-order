@@ -26,13 +26,13 @@ async function request<T>(url: string, method: string, body?: unknown): Promise<
   }
 }
 
-const itemsUrl = (storeId: string) => `/api/stores/${storeId}/items`;
+const ITEMS_URL = "/api/items";
 
 export const itemsApi = {
-  list: (storeId: string) => request<{ items: Item[] }>(itemsUrl(storeId), "GET"),
-  create: (storeId: string, input: ItemInput) => request<{ item: Item }>(itemsUrl(storeId), "POST", input),
-  update: (storeId: string, itemId: string, changes: Partial<ItemInput>) =>
-    request<{ item: Item }>(`${itemsUrl(storeId)}/${itemId}`, "PATCH", changes),
-  remove: (storeId: string, itemId: string) => request<null>(`${itemsUrl(storeId)}/${itemId}`, "DELETE"),
-  addSamples: (storeId: string) => request<{ items: Item[] }>(`${itemsUrl(storeId)}/sample`, "POST"),
+  list: () => request<{ items: Item[] }>(ITEMS_URL, "GET"),
+  create: (input: ItemInput) => request<{ item: Item }>(ITEMS_URL, "POST", input),
+  update: (itemId: string, changes: Partial<ItemInput>) =>
+    request<{ item: Item }>(`${ITEMS_URL}/${itemId}`, "PATCH", changes),
+  remove: (itemId: string) => request<null>(`${ITEMS_URL}/${itemId}`, "DELETE"),
+  addSamples: () => request<{ items: Item[] }>(`${ITEMS_URL}/sample`, "POST"),
 };

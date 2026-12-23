@@ -3,7 +3,6 @@
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export const MESSAGES = {
-  storeNotFound: "매장을 찾을 수 없습니다.",
   itemNotFound: "품목을 찾을 수 없습니다.",
   invalidBody: "입력값을 확인해 주세요.",
   loadFailed: "불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
