@@ -13,7 +13,7 @@ type Props = {
   onChange: (value: number) => void;
 };
 
-const BUTTON_CLASS = "shrink-0 rounded-lg border border-border font-semibold disabled:opacity-40 active:bg-background";
+const BUTTON_CLASS = "shrink-0 rounded-lg border border-border font-semibold disabled:opacity-40 active:bg-subtle";
 
 export function QtyStepper({ id, label, value, min = 0, compact = false, onChange }: Props) {
   const change = (next: number) => onChange(clampQty(next, min));

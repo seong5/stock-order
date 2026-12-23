@@ -111,7 +111,7 @@ export function ItemsManager() {
                           type="button"
                           aria-label={`${item.name} 수정`}
                           onClick={() => openDialog(item)}
-                          className={`${ROW_GRID} flex min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-lg px-3 py-2 text-left hover:bg-surface active:bg-surface md:px-4 md:py-1`}
+                          className={`${ROW_GRID} flex min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-lg px-3 py-2 text-left hover:bg-subtle active:bg-subtle md:px-4 md:py-1`}
                         >
                           <span className="truncate font-semibold md:font-medium">{item.name}</span>
                           <span className="truncate text-sm text-muted md:hidden">
@@ -139,7 +139,7 @@ export function ItemsManager() {
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`${item.name} 상품 페이지 새 창으로 열기`}
-                            className={`${LINK_CELL} flex items-center rounded-lg px-4 text-sm font-semibold text-accent hover:bg-surface active:bg-surface`}
+                            className={`${LINK_CELL} flex items-center rounded-lg px-4 text-sm font-semibold text-accent hover:bg-subtle active:bg-subtle`}
                           >
                             상품 보기 ↗
                           </a>

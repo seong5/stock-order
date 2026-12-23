@@ -205,7 +205,7 @@ function StockRow({ item, onChange, onTogglePick }: RowProps) {
   return (
     <li
       className={`${ROW_GRID} rounded-lg px-3 py-2.5 md:min-h-12 md:px-4 md:py-1 ${
-        short > 0 ? "bg-danger/5 shadow-[inset_3px_0_0_var(--danger)]" : "md:hover:bg-surface"
+        short > 0 ? "bg-danger/5 shadow-[inset_3px_0_0_var(--danger)]" : "md:hover:bg-subtle"
       }`}
     >
       <div className={`flex min-w-0 flex-col ${managed ? "" : "col-span-2 md:col-span-1"}`}>

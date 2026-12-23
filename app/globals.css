@@ -1,9 +1,10 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fafaf9;
+  --background: #ffffff;
   --foreground: #1c1917;
   --surface: #ffffff;
+  --subtle: #f3f4f6;
   --muted: #57534e;
   --border: #d6d3d1;
   --accent: #166534;
@@ -16,6 +17,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
   --color-muted: var(--muted);
   --color-border: var(--border);
   --color-accent: var(--accent);

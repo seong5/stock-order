@@ -108,7 +108,7 @@ export function OrderList() {
                   </div>
                   <ul className="flex flex-col">
                     {group.lines.map((line) => (
-                      <li key={line.id} className={`${ROW_GRID} rounded-lg px-3 py-2.5 md:min-h-12 md:px-4 md:py-1 md:hover:bg-surface`}>
+                      <li key={line.id} className={`${ROW_GRID} rounded-lg px-3 py-2.5 md:min-h-12 md:px-4 md:py-1 md:hover:bg-subtle`}>
                         <span className="min-w-0 font-semibold break-keep md:font-medium">{line.name}</span>
                         {line.purchaseUrl ? (
                           <a
