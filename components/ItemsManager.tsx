@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { ItemFormDialog } from "@/components/ItemFormDialog";
 import { itemsApi } from "@/lib/items-client";
-import { STORAGES, STORAGE_LABELS, sortItems, type Item } from "@/lib/items";
+import { STORAGES, STORAGE_LABELS, isQtyManaged, isShort, sortItems, type Item } from "@/lib/items";
 
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "ready" };
 type DialogState = { item: Item | null; key: number } | null;
@@ -136,7 +136,16 @@ export function ItemsManager({ storeId }: { storeId: string }) {
                     >
                       <span className="truncate font-semibold">{item.name}</span>
                       <span className="truncate text-sm text-muted">
-                        기준 {item.minQty} · {item.supplier ?? "거래처 미지정"}
+                        {isQtyManaged(item) && (
+                          <>
+                            <span className={isShort(item) ? "font-semibold text-danger" : undefined}>
+                              현재고 {item.currentQty}
+                              {isShort(item) ? " 부족" : ""}
+                            </span>
+                            {" / "}기준 {item.minQty} ·{" "}
+                          </>
+                        )}
+                        {item.supplier ?? "거래처 미지정"}
                       </span>
                     </button>
                     {item.link && (

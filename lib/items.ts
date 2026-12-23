@@ -62,9 +62,9 @@ const parseQty =
   (label: string): FieldParser<number> =>
   (value) => {
     if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
-      return fail(`${label}은 0 이상의 정수여야 합니다.`);
+      return fail(`${label} 0 이상의 정수여야 합니다.`);
     }
-    if (value > LIMITS.maxQty) return fail(`${label}은 ${LIMITS.maxQty} 이하여야 합니다.`);
+    if (value > LIMITS.maxQty) return fail(`${label} ${LIMITS.maxQty} 이하여야 합니다.`);
     return pass(value);
   };
 
@@ -103,8 +103,8 @@ function isHttpsUrl(value: string): boolean {
 
 const FIELD_PARSERS: { [K in keyof ItemInput]: FieldParser<ItemInput[K]> } = {
   name: parseName,
-  minQty: parseQty("기준 수량"),
-  currentQty: parseQty("현재 수량"),
+  minQty: parseQty("기준 수량은"),
+  currentQty: parseQty("현재고는"),
   storage: parseStorage,
   supplier: parseSupplier,
   link: parseLink,
@@ -162,6 +162,14 @@ export function toRow(input: Partial<ItemInput>): Partial<ItemInputRow> {
   if (input.supplier !== undefined) row.supplier = input.supplier;
   if (input.link !== undefined) row.link = input.link;
   return row;
+}
+
+export function isQtyManaged(item: Pick<Item, "minQty">): boolean {
+  return item.minQty > 0;
+}
+
+export function isShort(item: Pick<Item, "minQty" | "currentQty">): boolean {
+  return isQtyManaged(item) && item.currentQty < item.minQty;
 }
 
 export function sortItems(items: Item[]): Item[] {

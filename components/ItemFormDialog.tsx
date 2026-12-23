@@ -17,7 +17,7 @@ type Props = {
   onClose: () => void;
 };
 
-type FormValues = { name: string; minQty: number; storage: Storage; supplier: string; link: string };
+type FormValues = { name: string; minQty: number; currentQty: number; storage: Storage; supplier: string; link: string };
 
 const INPUT_CLASS = "h-12 w-full rounded-lg border border-border bg-background px-3 text-base";
 const LABEL_CLASS = "text-sm font-semibold";
@@ -25,7 +25,8 @@ const LABEL_CLASS = "text-sm font-semibold";
 function initialValues(item: Item | null): FormValues {
   return {
     name: item?.name ?? "",
-    minQty: item?.minQty ?? 1,
+    minQty: item?.minQty ?? 0,
+    currentQty: item?.currentQty ?? 0,
     storage: item?.storage ?? "room",
     supplier: item?.supplier ?? "",
     link: item?.link ?? "",
@@ -36,6 +37,7 @@ export function ItemFormDialog({ storeId, item, suppliers, onCreated, onUpdated,
   const dialogRef = useRef<HTMLDialogElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const [values, setValues] = useState<FormValues>(() => initialValues(item));
+  const [currentQtyTouched, setCurrentQtyTouched] = useState(item !== null);
   const [pending, setPending] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [error, setError] = useState("");
@@ -61,7 +63,8 @@ export function ItemFormDialog({ storeId, item, suppliers, onCreated, onUpdated,
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const parsed = parseNewItem({ ...values, currentQty: item?.currentQty ?? 0 });
+    const quantityManaged = values.minQty > 0;
+    const parsed = parseNewItem({ ...values, currentQty: quantityManaged ? values.currentQty : (item?.currentQty ?? 0) });
     if (!parsed.ok) {
       setNotice("");
       setError(parsed.message);
@@ -71,10 +74,17 @@ export function ItemFormDialog({ storeId, item, suppliers, onCreated, onUpdated,
     setPending(true);
     setError("");
     setNotice("");
-    const { name, minQty, storage, supplier, link } = parsed.value;
+    const { name, minQty, currentQty, storage, supplier, link } = parsed.value;
 
     if (item) {
-      const result = await itemsApi.update(storeId, item.id, { name, minQty, storage, supplier, link });
+      const result = await itemsApi.update(storeId, item.id, {
+        name,
+        minQty,
+        storage,
+        supplier,
+        link,
+        ...(currentQty !== item.currentQty ? { currentQty } : {}),
+      });
       setPending(false);
       if (result.ok) onUpdated(result.data.item);
       else setError(result.message);
@@ -88,7 +98,8 @@ export function ItemFormDialog({ storeId, item, suppliers, onCreated, onUpdated,
       return;
     }
     onCreated(result.data.item);
-    setValues((current) => ({ ...current, name: "", link: "", minQty: 1 }));
+    setValues((current) => ({ ...current, name: "", link: "", minQty: 0, currentQty: 0 }));
+    setCurrentQtyTouched(false);
     setNotice(`"${name}"을(를) 등록했습니다. 이어서 입력할 수 있습니다.`);
     nameRef.current?.focus();
   }
@@ -139,11 +150,42 @@ export function ItemFormDialog({ storeId, item, suppliers, onCreated, onUpdated,
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor="item-min-qty" className={LABEL_CLASS}>
-            기준 수량
+            기준 수량 <span className="font-normal text-muted">(선택)</span>
           </label>
-          <QtyStepper id="item-min-qty" label="기준 수량" value={values.minQty} onChange={(value) => set("minQty", value)} />
-          <p className="text-sm text-muted">남은 수량이 이보다 적으면 발주 목록에 나옵니다.</p>
+          <QtyStepper
+            id="item-min-qty"
+            label="기준 수량"
+            value={values.minQty}
+            onChange={(minQty) =>
+              setValues((current) => ({
+                ...current,
+                minQty,
+                currentQty: currentQtyTouched ? current.currentQty : minQty,
+              }))
+            }
+          />
+          <p className="text-sm text-muted">
+            개수를 세는 품목만 넣으세요. 0으로 두면 수량 없이 관리하고, 넣으면 현재고가 이보다 적을 때 부족으로
+            표시합니다.
+          </p>
         </div>
+
+        {values.minQty > 0 && (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="item-current-qty" className={LABEL_CLASS}>
+              현재고
+            </label>
+            <QtyStepper
+              id="item-current-qty"
+              label="현재고"
+              value={values.currentQty}
+              onChange={(currentQty) => {
+                setCurrentQtyTouched(true);
+                set("currentQty", currentQty);
+              }}
+            />
+          </div>
+        )}
 
         <fieldset className="flex flex-col gap-1.5">
           <legend className={`${LABEL_CLASS} mb-1.5`}>보관 위치</legend>

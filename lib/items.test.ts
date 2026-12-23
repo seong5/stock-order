@@ -1,7 +1,7 @@
 // lib/items.ts의 입력 검증, 변환, 정렬 테스트
 
 import { describe, expect, it } from "vitest";
-import { parseItemPatch, parseNewItem, sortItems, toItem, toRow, type Item } from "./items";
+import { isQtyManaged, isShort, parseItemPatch, parseNewItem, sortItems, toItem, toRow, type Item } from "./items";
 
 function messageOf(result: { ok: boolean; message?: string }) {
   return result.ok ? null : result.message;
@@ -133,6 +133,30 @@ describe("toItem, toRow", () => {
   it("입력에 있는 항목만 DB 열 이름으로 바꾼다", () => {
     expect(toRow({ currentQty: 0 })).toEqual({ current_qty: 0 });
     expect(toRow({ minQty: 5, supplier: null })).toEqual({ min_qty: 5, supplier: null });
+  });
+});
+
+describe("isQtyManaged, isShort", () => {
+  it("기준 수량이 0이면 수량을 관리하지 않는 품목이고 부족으로 보지 않는다", () => {
+    expect(isQtyManaged({ minQty: 0 })).toBe(false);
+    expect(isShort({ minQty: 0, currentQty: 0 })).toBe(false);
+  });
+
+  it("기준 수량이 있으면 현재고가 기준보다 적을 때만 부족이다", () => {
+    expect(isQtyManaged({ minQty: 5 })).toBe(true);
+    expect(isShort({ minQty: 5, currentQty: 4 })).toBe(true);
+    expect(isShort({ minQty: 5, currentQty: 5 })).toBe(false);
+    expect(isShort({ minQty: 5, currentQty: 9 })).toBe(false);
+  });
+});
+
+describe("parseNewItem의 수량 문구", () => {
+  it("어느 수량이 틀렸는지 알려 준다", () => {
+    expect(parseNewItem({ name: "소주", minQty: -1 })).toEqual({ ok: false, message: "기준 수량은 0 이상의 정수여야 합니다." });
+    expect(parseNewItem({ name: "소주", minQty: 1, currentQty: -1 })).toEqual({
+      ok: false,
+      message: "현재고는 0 이상의 정수여야 합니다.",
+    });
   });
 });
 
