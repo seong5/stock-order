@@ -1,4 +1,4 @@
-// 재고 체크 화면: 요약과 필터, 보관 위치별 표(모바일은 행)에서 현재고 입력과 발주 담기
+// 재고 체크 화면: 보관 위치 탭과 상태 필터, 표(모바일은 행)에서 현재고 입력과 발주 담기
 "use client";
 
 import { useState } from "react";
@@ -14,33 +14,31 @@ import {
   shortageQty,
   summarizeItems,
   type Item,
-  type ItemsSummary,
+  type Storage,
 } from "@/lib/items";
 import { NO_SUPPLIER_LABEL, suggestOrderQty } from "@/lib/order";
 import { formatCheckedAt } from "@/lib/time";
 
-type FilterKind = keyof ItemsSummary;
-type Filter = { kind: FilterKind; ids: Set<string> | null };
+type StatusKind = "short" | "picked";
+type StatusFilter = { kind: StatusKind; ids: Set<string> } | null;
 
-const FILTERS: { kind: FilterKind; label: string; empty: string }[] = [
-  { kind: "total", label: "전체", empty: "" },
-  { kind: "short", label: "부족", empty: "부족한 품목이 없습니다." },
-  { kind: "picked", label: "담음", empty: "발주에 담은 품목이 없습니다." },
+const STATUS_FILTERS: { kind: StatusKind; label: string }[] = [
+  { kind: "short", label: "부족" },
+  { kind: "picked", label: "담음" },
 ];
 
 const ROW_GRID =
   "grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-2 md:grid-cols-[minmax(0,1fr)_5rem_3.5rem_3.5rem_5.5rem] md:gap-x-4 lg:grid-cols-[minmax(0,1fr)_5rem_3.5rem_3.5rem_8rem_7rem_5.5rem] lg:gap-x-5";
 
-function matches(item: Item, kind: FilterKind): boolean {
-  if (kind === "short") return isShort(item);
-  if (kind === "picked") return item.orderQty !== null;
-  return true;
+function matches(item: Item, kind: StatusKind): boolean {
+  return kind === "short" ? isShort(item) : item.orderQty !== null;
 }
 
 export function StockCheck() {
   const { items, load, retry, change, saveError, clearSaveError } = useItems();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<Filter>({ kind: "total", ids: null });
+  const [tab, setTab] = useState<Storage | "all">("all");
+  const [status, setStatus] = useState<StatusFilter>(null);
 
   if (load.status === "loading") return <ItemsLoading />;
   if (load.status === "error") return <ItemsLoadError load={load} onRetry={retry} />;
@@ -65,13 +63,23 @@ export function StockCheck() {
   const summary = summarizeItems(items);
   const keyword = query.trim().toLowerCase();
   const visible = items.filter(
-    (item) => (filter.ids === null || filter.ids.has(item.id)) && item.name.toLowerCase().includes(keyword),
+    (item) =>
+      (tab === "all" || item.storage === tab) &&
+      (status === null || status.ids.has(item.id)) &&
+      item.name.toLowerCase().includes(keyword),
   );
-  const activeFilter = FILTERS.find((candidate) => candidate.kind === filter.kind);
+  const tabs = [
+    { value: "all" as const, label: "전체", count: summary.total },
+    ...STORAGES.map((storage) => ({
+      value: storage,
+      label: STORAGE_LABELS[storage],
+      count: items.filter((item) => item.storage === storage).length,
+    })),
+  ];
 
-  function selectFilter(kind: FilterKind) {
-    const ids = kind === "total" ? null : new Set(items.filter((item) => matches(item, kind)).map((item) => item.id));
-    setFilter({ kind, ids });
+  function toggleStatus(kind: StatusKind) {
+    if (status?.kind === kind) return setStatus(null);
+    setStatus({ kind, ids: new Set(items.filter((item) => matches(item, kind)).map((item) => item.id)) });
   }
 
   function togglePick(item: Item) {
@@ -79,32 +87,24 @@ export function StockCheck() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div role="group" aria-label="품목 골라 보기" className="grid grid-cols-3 gap-2 md:gap-3">
-        {FILTERS.map(({ kind, label }) => {
-          const active = filter.kind === kind;
-          const alert = kind === "short" && summary.short > 0;
-
-          return (
-            <button
-              key={kind}
-              type="button"
-              aria-pressed={active}
-              onClick={() => selectFilter(kind)}
-              className={`flex h-16 flex-col items-start justify-center rounded-xl border bg-surface px-3 text-left md:h-20 md:px-4 ${
-                active ? "border-accent ring-1 ring-accent" : "border-border"
-              }`}
-            >
-              <span className="text-sm text-muted">{label}</span>
-              <span className={`text-xl font-bold tabular-nums md:text-2xl ${alert ? "text-danger" : ""}`}>
-                {summary[kind]}
-              </span>
-            </button>
-          );
-        })}
+    <div className="flex flex-col gap-3">
+      <div role="group" aria-label="보관 위치" className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+        {tabs.map(({ value, label, count }) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={tab === value}
+            onClick={() => setTab(value)}
+            className={`h-11 shrink-0 rounded-lg px-4 font-semibold ${
+              tab === value ? "bg-foreground text-background" : "border border-border bg-surface text-muted"
+            }`}
+          >
+            {label} <span className="font-normal tabular-nums">{count}</span>
+          </button>
+        ))}
       </div>
 
-      <div className="flex gap-2 md:gap-3">
+      <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
         <label htmlFor="stock-search" className="sr-only">
           품목 이름 검색
         </label>
@@ -115,27 +115,43 @@ export function StockCheck() {
           placeholder="품목 이름 검색"
           autoComplete="off"
           onChange={(event) => setQuery(event.target.value)}
-          className="h-12 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 text-base"
+          className="h-11 min-w-0 rounded-lg border border-border bg-surface px-3 text-base md:flex-1"
         />
-        <Link
-          href="/order"
-          className="flex h-12 shrink-0 items-center rounded-lg border border-border bg-surface px-4 font-semibold text-accent"
-        >
-          발주 목록 ›
-        </Link>
+        <div role="group" aria-label="상태로 골라 보기" className="flex items-center gap-2">
+          {STATUS_FILTERS.map(({ kind, label }) => {
+            const active = status?.kind === kind;
+            const alert = kind === "short" && summary.short > 0;
+
+            return (
+              <button
+                key={kind}
+                type="button"
+                aria-pressed={active}
+                onClick={() => toggleStatus(kind)}
+                className={`flex h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold ${
+                  active ? "border-accent bg-accent/10 text-accent" : "border-border bg-surface"
+                }`}
+              >
+                {label}
+                <span className={`tabular-nums ${alert && !active ? "text-danger" : ""}`}>{summary[kind]}</span>
+              </button>
+            );
+          })}
+          <Link href="/order" className="ml-auto flex h-11 shrink-0 items-center px-2 text-sm font-semibold text-accent">
+            발주 목록 ›
+          </Link>
+        </div>
       </div>
 
-      {visible.length === 0 && (
+      {visible.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border p-5 text-center text-muted">
-          {keyword ? `"${query.trim()}"에 맞는 품목이 없습니다.` : activeFilter?.empty}
+          {keyword ? `"${query.trim()}"에 맞는 품목이 없습니다.` : "조건에 맞는 품목이 없습니다."}
         </p>
-      )}
-
-      {visible.length > 0 && (
-        <div className="flex flex-col gap-2">
+      ) : (
+        <div className="flex flex-col">
           <div
             aria-hidden="true"
-            className={`${ROW_GRID} sticky top-0 z-[2] hidden h-9 border-b border-border bg-background px-[calc(1rem+1px)] text-sm font-semibold text-muted md:grid`}
+            className={`${ROW_GRID} sticky top-0 z-[2] hidden h-9 border-b border-border bg-background px-4 text-sm text-muted md:grid`}
           >
             <span>품목</span>
             <span className="text-center">현재고</span>
@@ -152,10 +168,12 @@ export function StockCheck() {
 
             return (
               <section key={storage} className="flex flex-col">
-                <h2 className="sticky top-0 z-[1] -mx-4 bg-background px-4 py-2 text-sm font-semibold text-muted md:top-9 md:mx-0 md:px-0">
-                  {STORAGE_LABELS[storage]} {group.length}
-                </h2>
-                <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+                {tab === "all" && (
+                  <h2 className="sticky top-0 z-[1] -mx-4 border-b border-border bg-background px-4 pt-4 pb-1.5 text-sm font-semibold text-muted md:top-9 md:mx-0">
+                    {STORAGE_LABELS[storage]} {group.length}
+                  </h2>
+                )}
+                <ul className="flex flex-col divide-y divide-border border-b border-border">
                   {group.map((item) => (
                     <StockRow key={item.id} item={item} onChange={change} onTogglePick={togglePick} />
                   ))}
@@ -186,7 +204,7 @@ function StockRow({ item, onChange, onTogglePick }: RowProps) {
 
   return (
     <li
-      className={`${ROW_GRID} px-3 py-2 md:min-h-14 md:px-4 ${
+      className={`${ROW_GRID} px-3 py-2.5 md:min-h-14 md:px-4 ${
         short > 0 ? "bg-danger/5 shadow-[inset_3px_0_0_var(--danger)]" : ""
       }`}
     >
