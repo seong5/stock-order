@@ -22,7 +22,7 @@ erDiagram
 | 열 | 타입 | 필수 | 제약 | 설명 |
 |---|---|---|---|---|
 | `id` | uuid | 예 | 기본 키, 자동 생성 | 품목 ID |
-| `store_id` | uuid | 예 | 색인 | 매장 전용 링크(`/s/[storeId]`)의 ID |
+| `store_id` | uuid | 예 | 색인 | 매장 전용 링크(`/[storeId]`)의 ID |
 | `name` | text | 예 | 빈 값 불가 | 품목 이름 |
 | `min_qty` | integer | 예 | 0 이상 | 기준 수량 |
 | `current_qty` | integer | 예 | 0 이상, 기본값 0 | 현재 수량 |
