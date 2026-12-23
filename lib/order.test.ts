@@ -1,7 +1,7 @@
 // lib/order.ts의 발주 계산 함수 테스트
 
 import { describe, expect, it } from "vitest";
-import { buildOrderList, calcOrderQty, getPurchaseUrl, type OrderItem } from "./order";
+import { buildOrderList, calcOrderQty, formatOrderText, getPurchaseUrl, type OrderItem } from "./order";
 
 const SOJU_SEARCH_URL = "https://www.coupang.com/np/search?q=%EC%86%8C%EC%A3%BC";
 
@@ -127,5 +127,29 @@ describe("getPurchaseUrl", () => {
 
     expect(coupang.lines[0].purchaseUrl).toBe(SOJU_SEARCH_URL);
     expect(iceShop.lines[0].purchaseUrl).toBeNull();
+  });
+});
+
+describe("formatOrderText", () => {
+  it("거래처별로 제목과 품목 줄을 쓰고 묶음 사이에 빈 줄을 둔다", () => {
+    const groups = buildOrderList([
+      item({ name: "소주", minQty: 20, currentQty: 10, supplier: "쿠팡" }),
+      item({ name: "레몬", minQty: 5, currentQty: 2, supplier: null }),
+      item({ name: "얼음", minQty: 4, currentQty: 0, supplier: "얼음집" }),
+      item({ name: "토닉워터", minQty: 10, currentQty: 4, supplier: "쿠팡" }),
+    ]);
+
+    expect(formatOrderText(groups)).toBe(
+      ["[쿠팡]", "- 소주 10", "- 토닉워터 6", "", "[얼음집]", "- 얼음 4", "", "[거래처 미지정]", "- 레몬 3"].join("\n"),
+    );
+  });
+
+  it("구매처 주소는 텍스트에 넣지 않는다", () => {
+    const groups = buildOrderList([item({ link: "https://www.coupang.com/vp/products/123" })]);
+    expect(formatOrderText(groups)).toBe("[쿠팡]\n- 소주 10");
+  });
+
+  it("묶음이 없으면 빈 문자열을 돌려준다", () => {
+    expect(formatOrderText([])).toBe("");
   });
 });

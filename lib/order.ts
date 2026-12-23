@@ -1,4 +1,4 @@
-// 부족한 품목의 발주 수량 계산, 거래처별 묶기, 구매처 주소 생성
+// 부족한 품목의 발주 수량 계산, 거래처별 묶기, 구매처 주소와 복사용 텍스트 생성
 
 export type OrderItem = {
   name: string;
@@ -20,6 +20,7 @@ export type OrderGroup = {
 };
 
 const COUPANG_SEARCH_URL = "https://www.coupang.com/np/search?q=";
+export const NO_SUPPLIER_LABEL = "거래처 미지정";
 
 export function calcOrderQty(minQty: number, currentQty: number): number {
   return Math.max(0, minQty - currentQty);
@@ -72,4 +73,14 @@ export function buildOrderList(items: OrderItem[]): OrderGroup[] {
     ...groups.filter((group) => group.supplier !== null),
     ...groups.filter((group) => group.supplier === null),
   ];
+}
+
+export function formatOrderText(groups: OrderGroup[]): string {
+  return groups
+    .map((group) => {
+      const title = `[${group.supplier ?? NO_SUPPLIER_LABEL}]`;
+      const lines = group.lines.map((line) => `- ${line.name} ${line.orderQty}`);
+      return [title, ...lines].join("\n");
+    })
+    .join("\n\n");
 }
