@@ -1,4 +1,4 @@
-// 발주 목록 화면: 담은 품목을 거래처별로 묶고 수량 조절, 상품 보기, 주문 완료, 텍스트 복사를 제공
+// 발주 목록 화면: 담은 품목을 거래처별 표로 묶고 수량 조절, 상품 보기, 주문 완료, 텍스트 복사를 제공
 "use client";
 
 import { useState } from "react";
@@ -9,6 +9,10 @@ import { useItems } from "@/components/useItems";
 import { NO_SUPPLIER_LABEL, buildOrderList, countOrderLines, formatOrderText, type OrderGroup } from "@/lib/order";
 
 type Removed = { id: string; name: string; orderQty: number };
+
+const ROW_GRID =
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 md:grid-cols-[minmax(0,1fr)_6rem_9.5rem_6.5rem] md:gap-x-5";
+const COPY_BUTTON = "h-14 w-full rounded-xl border border-border text-lg font-semibold";
 
 export function OrderList() {
   const { items, load, retry, change, saveError, clearSaveError } = useItems();
@@ -45,7 +49,7 @@ export function OrderList() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <div aria-live="polite" className="flex min-h-12 items-center justify-between gap-3 text-sm text-muted">
         <span>{notice || (total > 0 ? `담은 품목 ${total}개` : "")}</span>
         {removed && (
@@ -63,76 +67,101 @@ export function OrderList() {
           </div>
           <Link
             href="/"
-            className="flex h-14 items-center justify-center rounded-xl bg-accent text-lg font-semibold text-accent-foreground"
+            className="flex h-14 items-center justify-center rounded-xl bg-accent text-lg font-semibold text-accent-foreground md:max-w-xs"
           >
             재고 체크하러 가기
           </Link>
         </section>
       ) : (
-        <>
-          <button
-            type="button"
-            onClick={() => copy(groups, "전체")}
-            className="h-14 w-full rounded-xl border border-border text-lg font-semibold"
-          >
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
+          <button type="button" onClick={() => copy(groups, "전체")} className={`${COPY_BUTTON} lg:hidden`}>
             전체 목록 복사
           </button>
 
-          {groups.map((group) => {
-            const supplier = group.supplier ?? NO_SUPPLIER_LABEL;
+          <div className="flex min-w-0 flex-1 flex-col gap-4">
+            <div
+              aria-hidden="true"
+              className={`${ROW_GRID} sticky top-0 z-[1] hidden h-9 border-b border-border bg-background px-[calc(1rem+1px)] text-sm font-semibold text-muted md:grid`}
+            >
+              <span>품목</span>
+              <span>구매처</span>
+              <span className="text-center">발주 수량</span>
+              <span className="text-center">주문</span>
+            </div>
 
-            return (
-              <section key={supplier} className="flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-3">
-                  <h2 className="font-semibold">
-                    {supplier} <span className="font-normal text-muted">{group.lines.length}</span>
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => copy([group], supplier)}
-                    className="h-11 shrink-0 rounded-lg px-3 text-sm font-semibold text-accent"
-                  >
-                    이 거래처만 복사
-                  </button>
-                </div>
-                <ul className="flex flex-col gap-2">
-                  {group.lines.map((line) => (
-                    <li key={line.id} className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
-                      <div className="flex items-start justify-between gap-3">
+            {groups.map((group) => {
+              const supplier = group.supplier ?? NO_SUPPLIER_LABEL;
+
+              return (
+                <section key={supplier} className="flex flex-col gap-1">
+                  <div className="flex items-center justify-between gap-3">
+                    <h2 className="font-semibold">
+                      {supplier} <span className="font-normal text-muted">{group.lines.length}</span>
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => copy([group], supplier)}
+                      className="h-11 shrink-0 rounded-lg px-3 text-sm font-semibold text-accent"
+                    >
+                      이 거래처만 복사
+                    </button>
+                  </div>
+                  <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+                    {group.lines.map((line) => (
+                      <li key={line.id} className={`${ROW_GRID} px-3 py-2 md:min-h-14 md:px-4`}>
                         <span className="min-w-0 font-semibold break-keep">{line.name}</span>
-                        {line.purchaseUrl && (
+                        {line.purchaseUrl ? (
                           <a
                             href={line.purchaseUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`${line.name} 상품 페이지 새 창으로 열기`}
-                            className="-my-2 flex h-11 shrink-0 items-center text-sm font-semibold text-accent"
+                            className="flex h-11 shrink-0 items-center text-sm font-semibold text-accent"
                           >
                             상품 보기 ↗
                           </a>
+                        ) : (
+                          <span className="text-sm text-muted max-md:invisible">–</span>
                         )}
-                      </div>
-                      <QtyStepper
-                        id={`order-qty-${line.id}`}
-                        label={`${line.name} 발주 수량`}
-                        value={line.orderQty}
-                        min={1}
-                        onChange={(orderQty) => change(line.id, { orderQty })}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => complete(line)}
-                        className="h-12 w-full rounded-lg bg-accent font-semibold text-accent-foreground"
-                      >
-                        주문 완료
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            );
-          })}
-        </>
+                        <div className="w-[9.5rem]">
+                          <QtyStepper
+                            compact
+                            id={`order-qty-${line.id}`}
+                            label={`${line.name} 발주 수량`}
+                            value={line.orderQty}
+                            min={1}
+                            onChange={(orderQty) => change(line.id, { orderQty })}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={`${line.name} 주문 완료`}
+                          onClick={() => complete(line)}
+                          className="h-11 rounded-lg bg-accent px-3 font-semibold text-accent-foreground md:w-full"
+                        >
+                          주문 완료
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
+
+          <aside
+            aria-label="복사용 텍스트"
+            className="sticky top-6 hidden w-72 shrink-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4 lg:flex"
+          >
+            <h2 className="font-semibold">복사용 텍스트</h2>
+            <pre className="max-h-[50vh] overflow-y-auto font-sans text-sm whitespace-pre-wrap text-muted">
+              {formatOrderText(groups)}
+            </pre>
+            <button type="button" onClick={() => copy(groups, "전체")} className={COPY_BUTTON}>
+              전체 목록 복사
+            </button>
+          </aside>
+        </div>
       )}
 
       <SaveErrorToast message={saveError} onClose={clearSaveError} />
