@@ -11,12 +11,12 @@ export function proxy(request: NextRequest) {
   if (pathname === "/") {
     const lastStoreId = request.cookies.get(LAST_STORE_COOKIE)?.value;
     if (request.method === "GET" && lastStoreId && isValidStoreId(lastStoreId)) {
-      return NextResponse.redirect(new URL(`/s/${lastStoreId}`, request.url));
+      return NextResponse.redirect(new URL(`/${lastStoreId}`, request.url));
     }
     return NextResponse.next();
   }
 
-  const storeId = pathname.split("/")[2] ?? "";
+  const storeId = pathname.slice(1);
   const response = NextResponse.next();
   if (isValidStoreId(storeId)) {
     response.cookies.set({
@@ -33,5 +33,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/s/:storeId"],
+  matcher: ["/", "/:storeId"],
 };

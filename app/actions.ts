@@ -5,5 +5,5 @@ import { redirect } from "next/navigation";
 import { createStoreId } from "@/lib/store";
 
 export async function createStore() {
-  redirect(`/s/${createStoreId()}`);
+  redirect(`/${createStoreId()}`);
 }
