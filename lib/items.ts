@@ -3,6 +3,12 @@
 export const STORAGES = ["fridge", "freezer", "room"] as const;
 export type Storage = (typeof STORAGES)[number];
 
+export const STORAGE_LABELS: Record<Storage, string> = {
+  fridge: "냉장",
+  freezer: "냉동",
+  room: "실온",
+};
+
 export const LIMITS = {
   nameLength: 50,
   supplierLength: 30,
