@@ -1,35 +1,31 @@
-// 매장 페이지 하단 탭
+// 하단 탭
 "use client";
 
 import Link from "next/link";
-import { useParams, usePathname } from "next/navigation";
-import { isValidStoreId } from "@/lib/store";
+import { usePathname } from "next/navigation";
 
 const TABS = [
-  { path: "", label: "재고 체크" },
-  { path: "/order", label: "발주 목록" },
-  { path: "/items", label: "품목 관리" },
+  { href: "/", label: "재고 체크" },
+  { href: "/order", label: "발주 목록" },
+  { href: "/items", label: "품목 관리" },
 ];
 
 export function StoreNav() {
-  const { storeId } = useParams<{ storeId: string }>();
   const pathname = usePathname();
-  if (!isValidStoreId(storeId)) return null;
 
   return (
     <nav
-      aria-label="매장 메뉴"
+      aria-label="메뉴"
       className="fixed inset-x-0 bottom-0 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="mx-auto flex max-w-md">
         {TABS.map((tab) => {
-          const href = `/${storeId}${tab.path}`;
-          const active = pathname === href;
+          const active = pathname === tab.href;
 
           return (
-            <li key={tab.path} className="flex-1">
+            <li key={tab.href} className="flex-1">
               <Link
-                href={href}
+                href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={`flex h-14 items-center justify-center font-semibold ${active ? "text-accent" : "text-muted"}`}
               >

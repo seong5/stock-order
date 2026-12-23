@@ -10,8 +10,8 @@ import { STORAGES, STORAGE_LABELS, isQtyManaged, isShort, type Item } from "@/li
 import { suggestOrderQty } from "@/lib/order";
 import { formatCheckedAt } from "@/lib/time";
 
-export function StockCheck({ storeId }: { storeId: string }) {
-  const { items, load, retry, change, saveError, clearSaveError } = useItems(storeId);
+export function StockCheck() {
+  const { items, load, retry, change, saveError, clearSaveError } = useItems();
   const [query, setQuery] = useState("");
 
   if (load.status === "loading") return <ItemsLoading />;
@@ -25,7 +25,7 @@ export function StockCheck({ storeId }: { storeId: string }) {
           <p className="text-sm text-muted">품목을 등록하면 여기에서 떨어진 품목을 눌러 발주에 담을 수 있습니다.</p>
         </div>
         <Link
-          href={`/${storeId}/items`}
+          href="/items"
           className="flex h-14 items-center justify-center rounded-xl bg-accent text-lg font-semibold text-accent-foreground"
         >
           품목 등록하러 가기
@@ -60,7 +60,7 @@ export function StockCheck({ storeId }: { storeId: string }) {
       </div>
 
       <Link
-        href={`/${storeId}/order`}
+        href="/order"
         className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 font-semibold"
       >
         <span>{pickedCount > 0 ? `발주에 담은 품목 ${pickedCount}개` : "발주에 담은 품목이 없습니다"}</span>

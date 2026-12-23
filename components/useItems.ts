@@ -1,4 +1,4 @@
-// 매장 품목을 불러오고, 변경을 화면에 먼저 반영한 뒤 저장한다 (실패하면 되돌린다)
+// 품목을 불러오고, 변경을 화면에 먼저 반영한 뒤 저장한다 (실패하면 되돌린다)
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -9,7 +9,7 @@ export type LoadState = { status: "loading" } | { status: "error"; message: stri
 
 const SAVE_DELAY_MS = 300;
 
-export function useItems(storeId: string) {
+export function useItems() {
   const [items, setItems] = useState<Item[]>([]);
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
   const [reloadCount, setReloadCount] = useState(0);
@@ -22,7 +22,7 @@ export function useItems(storeId: string) {
 
   useEffect(() => {
     let cancelled = false;
-    itemsApi.list(storeId).then((result) => {
+    itemsApi.list().then((result) => {
       if (cancelled) return;
       if (result.ok) {
         confirmed.current = new Map(result.data.items.map((item) => [item.id, item]));
@@ -35,7 +35,7 @@ export function useItems(storeId: string) {
     return () => {
       cancelled = true;
     };
-  }, [storeId, reloadCount]);
+  }, [reloadCount]);
 
   const retry = useCallback(() => {
     setLoad({ status: "loading" });
@@ -56,7 +56,7 @@ export function useItems(storeId: string) {
       const requestNumber = (latestRequest.current.get(itemId) ?? 0) + 1;
       latestRequest.current.set(itemId, requestNumber);
 
-      const result = await itemsApi.update(storeId, itemId, changes);
+      const result = await itemsApi.update(itemId, changes);
       if (result.ok) confirmed.current.set(itemId, result.data.item);
 
       const superseded = pending.current.has(itemId) || latestRequest.current.get(itemId) !== requestNumber;
@@ -68,7 +68,7 @@ export function useItems(storeId: string) {
         setSaveError(`"${lastSaved?.name ?? "품목"}" 변경을 저장하지 못해 되돌렸습니다. ${result.message}`);
       }
     },
-    [storeId, replaceItem],
+    [replaceItem],
   );
 
   const change = useCallback(
@@ -91,11 +91,11 @@ export function useItems(storeId: string) {
     const waiting = pending.current;
     return () => {
       for (const timer of activeTimers.values()) clearTimeout(timer);
-      for (const [itemId, changes] of waiting) void itemsApi.update(storeId, itemId, changes);
+      for (const [itemId, changes] of waiting) void itemsApi.update(itemId, changes);
       activeTimers.clear();
       waiting.clear();
     };
-  }, [storeId]);
+  }, []);
 
   const setItemsAndConfirm = useCallback((next: Item[]) => {
     confirmed.current = new Map(next.map((item) => [item.id, item]));

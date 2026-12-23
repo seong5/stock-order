@@ -14,8 +14,8 @@ const PRIMARY_BUTTON =
   "h-14 w-full rounded-xl bg-accent text-lg font-semibold text-accent-foreground disabled:opacity-60";
 const SECONDARY_BUTTON = "h-14 w-full rounded-xl border border-border text-lg font-semibold disabled:opacity-60";
 
-export function ItemsManager({ storeId }: { storeId: string }) {
-  const { items, load, retry, setItems } = useItems(storeId);
+export function ItemsManager() {
+  const { items, load, retry, setItems } = useItems();
   const [dialog, setDialog] = useState<DialogState>(null);
   const [notice, setNotice] = useState("");
   const [samplePending, setSamplePending] = useState(false);
@@ -29,7 +29,7 @@ export function ItemsManager({ storeId }: { storeId: string }) {
   async function addSamples() {
     setSamplePending(true);
     setSampleError("");
-    const result = await itemsApi.addSamples(storeId);
+    const result = await itemsApi.addSamples();
     setSamplePending(false);
     if (result.ok) {
       setItems(result.data.items);
@@ -129,7 +129,6 @@ export function ItemsManager({ storeId }: { storeId: string }) {
       {dialog && (
         <ItemFormDialog
           key={dialog.key}
-          storeId={storeId}
           item={dialog.item}
           suppliers={suppliers}
           onCreated={(item) => setItems(sortItems([...items, item]))}

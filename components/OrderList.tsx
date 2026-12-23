@@ -10,8 +10,8 @@ import { NO_SUPPLIER_LABEL, buildOrderList, countOrderLines, formatOrderText, ty
 
 type Removed = { id: string; name: string; orderQty: number };
 
-export function OrderList({ storeId }: { storeId: string }) {
-  const { items, load, retry, change, saveError, clearSaveError } = useItems(storeId);
+export function OrderList() {
+  const { items, load, retry, change, saveError, clearSaveError } = useItems();
   const [notice, setNotice] = useState("");
   const [removed, setRemoved] = useState<Removed | null>(null);
 
@@ -62,7 +62,7 @@ export function OrderList({ storeId }: { storeId: string }) {
             <p className="text-sm text-muted">재고 체크에서 떨어진 품목의 &quot;발주 담기&quot;를 누르면 여기에 모입니다.</p>
           </div>
           <Link
-            href={`/${storeId}`}
+            href="/"
             className="flex h-14 items-center justify-center rounded-xl bg-accent text-lg font-semibold text-accent-foreground"
           >
             재고 체크하러 가기
