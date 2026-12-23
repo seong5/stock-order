@@ -1,14 +1,15 @@
-// 부족한 품목의 발주 수량 계산, 거래처별 묶기, 구매처 주소와 복사용 텍스트 생성
+// 발주에 담은 품목을 거래처별로 묶고, 제안 수량·구매처 주소·복사용 텍스트를 만든다
 
 export type OrderItem = {
+  id: string;
   name: string;
-  minQty: number;
-  currentQty: number;
+  orderQty: number | null;
   supplier: string | null;
   link: string | null;
 };
 
 export type OrderLine = {
+  id: string;
   name: string;
   orderQty: number;
   purchaseUrl: string | null;
@@ -22,8 +23,8 @@ export type OrderGroup = {
 const COUPANG_SEARCH_URL = "https://www.coupang.com/np/search?q=";
 export const NO_SUPPLIER_LABEL = "거래처 미지정";
 
-export function calcOrderQty(minQty: number, currentQty: number): number {
-  return Math.max(0, minQty - currentQty);
+export function suggestOrderQty(minQty: number, currentQty: number): number {
+  return Math.max(1, minQty - currentQty);
 }
 
 function normalizeSupplier(supplier: string | null): string | null {
@@ -59,12 +60,11 @@ export function buildOrderList(items: OrderItem[]): OrderGroup[] {
   const linesBySupplier = new Map<string | null, OrderLine[]>();
 
   for (const item of items) {
-    const orderQty = calcOrderQty(item.minQty, item.currentQty);
-    if (orderQty === 0) continue;
+    if (item.orderQty === null) continue;
 
     const supplier = normalizeSupplier(item.supplier);
     const lines = linesBySupplier.get(supplier) ?? [];
-    lines.push({ name: item.name, orderQty, purchaseUrl: getPurchaseUrl(item) });
+    lines.push({ id: item.id, name: item.name, orderQty: item.orderQty, purchaseUrl: getPurchaseUrl(item) });
     linesBySupplier.set(supplier, lines);
   }
 
@@ -73,6 +73,10 @@ export function buildOrderList(items: OrderItem[]): OrderGroup[] {
     ...groups.filter((group) => group.supplier !== null),
     ...groups.filter((group) => group.supplier === null),
   ];
+}
+
+export function countOrderLines(groups: OrderGroup[]): number {
+  return groups.reduce((total, group) => total + group.lines.length, 0);
 }
 
 export function formatOrderText(groups: OrderGroup[]): string {
