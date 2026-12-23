@@ -17,7 +17,7 @@
 
 - Next.js (App Router), TypeScript, Tailwind CSS
 - Supabase (Postgres) — 저장소 역할만 한다. Auth, Realtime, Storage는 쓰지 않는다
-- Vitest — 발주 계산 로직만 테스트
+- Vitest — 발주 계산과 입력 검증 로직만 테스트 (`lib/`의 순수 함수)
 - 배포: Vercel
 
 ## 구조
@@ -44,7 +44,10 @@
 ### 서버·클라이언트 경계
 
 - 브라우저에서 Supabase를 직접 호출하지 않는다
-- 모든 읽기·쓰기는 Next.js Route Handler(`app/api/...`)를 거친다
+- 모든 읽기·쓰기는 Next.js Route Handler(`app/api/stores/[storeId]/items/...`)를 거친다
+- 수정과 삭제는 품목 ID와 주소의 매장 ID가 함께 맞을 때만 동작한다
+- 입력은 서버에서 검증한다 (`lib/items.ts`). 이름 50자, 거래처 30자, 수량 0~9999의 정수, 매장당 품목 200개까지
+- DB 오류 원문은 응답과 로그에 내보내지 않는다. 로그에는 오류 코드만 남긴다
 - service role 키는 서버 환경 변수(`SUPABASE_SERVICE_ROLE_KEY`)에만 둔다. `NEXT_PUBLIC_` 접두사를 붙이지 않는다
 - `.env.local`은 커밋하지 않는다. 필요한 변수 이름은 `.env.example`에 적는다
 
