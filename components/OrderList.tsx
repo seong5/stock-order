@@ -81,7 +81,7 @@ export function OrderList() {
           <div className="flex min-w-0 flex-1 flex-col gap-4">
             <div
               aria-hidden="true"
-              className={`${ROW_GRID} sticky top-0 z-[1] hidden h-9 rounded-lg bg-border/40 px-[calc(1rem+1px)] text-xs font-semibold text-muted md:grid`}
+              className={`${ROW_GRID} sticky top-0 z-[1] hidden h-9 border-b border-border bg-background px-4 text-xs font-semibold text-muted md:grid`}
             >
               <span>품목</span>
               <span>구매처</span>
@@ -106,9 +106,9 @@ export function OrderList() {
                       이 거래처만 복사
                     </button>
                   </div>
-                  <ul className="divide-y divide-border border-y border-border md:overflow-clip md:rounded-xl md:border md:bg-surface">
+                  <ul className="flex flex-col">
                     {group.lines.map((line) => (
-                      <li key={line.id} className={`${ROW_GRID} px-3 py-2.5 md:min-h-11 md:px-4 md:py-1 md:hover:bg-background`}>
+                      <li key={line.id} className={`${ROW_GRID} rounded-lg px-3 py-2.5 md:min-h-12 md:px-4 md:py-1 md:hover:bg-surface`}>
                         <span className="min-w-0 font-semibold break-keep md:font-medium">{line.name}</span>
                         {line.purchaseUrl ? (
                           <a

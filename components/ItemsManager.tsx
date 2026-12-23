@@ -76,7 +76,7 @@ export function ItemsManager() {
           )}
         </section>
       ) : (
-        <div className="flex flex-col md:overflow-clip md:rounded-xl md:border md:border-border md:bg-surface">
+        <div className="flex flex-col">
           <div
             aria-hidden="true"
             className="sticky top-0 z-[2] hidden h-9 items-center border-b border-border bg-background px-4 text-xs font-semibold text-muted md:flex"
@@ -96,22 +96,22 @@ export function ItemsManager() {
 
             return (
               <section key={storage} className="flex flex-col">
-                <h2 className="sticky top-0 z-[1] border-b border-border bg-background pt-4 pb-1.5 text-base font-bold text-foreground md:top-9 md:px-4 md:py-2 md:text-sm">
+                <h2 className="sticky top-0 z-[1] bg-background pt-4 pb-1 text-base font-bold text-foreground md:top-9 md:px-4 md:pt-5 md:text-sm">
                   {STORAGE_LABELS[storage]} {group.length}
                 </h2>
-                <ul className="divide-y divide-border border-b border-border md:[section:last-child>&]:border-b-0">
+                <ul className="flex flex-col">
                   {group.map((item) => {
                     const managed = isQtyManaged(item);
                     const short = isShort(item);
                     const supplier = item.supplier ?? NO_SUPPLIER_LABEL;
 
                     return (
-                      <li key={item.id} className="flex min-h-14 items-stretch md:min-h-11">
+                      <li key={item.id} className="flex min-h-14 items-stretch md:min-h-12">
                         <button
                           type="button"
                           aria-label={`${item.name} 수정`}
                           onClick={() => openDialog(item)}
-                          className={`${ROW_GRID} flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-3 py-2 text-left hover:bg-background active:bg-background md:px-4 md:py-1`}
+                          className={`${ROW_GRID} flex min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-lg px-3 py-2 text-left hover:bg-surface active:bg-surface md:px-4 md:py-1`}
                         >
                           <span className="truncate font-semibold md:font-medium">{item.name}</span>
                           <span className="truncate text-sm text-muted md:hidden">
@@ -139,12 +139,12 @@ export function ItemsManager() {
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`${item.name} 상품 페이지 새 창으로 열기`}
-                            className={`${LINK_CELL} flex items-center border-l border-border px-4 text-sm font-semibold text-accent hover:bg-background active:bg-background`}
+                            className={`${LINK_CELL} flex items-center rounded-lg px-4 text-sm font-semibold text-accent hover:bg-surface active:bg-surface`}
                           >
                             상품 보기 ↗
                           </a>
                         ) : (
-                          <span aria-hidden="true" className={`${LINK_CELL} hidden border-l border-border md:block`} />
+                          <span aria-hidden="true" className={`${LINK_CELL} hidden md:block`} />
                         )}
                       </li>
                     );

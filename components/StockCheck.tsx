@@ -148,7 +148,7 @@ export function StockCheck() {
           {keyword ? `"${query.trim()}"에 맞는 품목이 없습니다.` : "조건에 맞는 품목이 없습니다."}
         </p>
       ) : (
-        <div className="flex flex-col md:overflow-clip md:rounded-xl md:border md:border-border md:bg-surface">
+        <div className="flex flex-col">
           <div
             aria-hidden="true"
             className={`${ROW_GRID} sticky top-0 z-[2] hidden h-9 border-b border-border bg-background px-4 text-xs font-semibold text-muted md:grid`}
@@ -169,11 +169,11 @@ export function StockCheck() {
             return (
               <section key={storage} className="flex flex-col">
                 {tab === "all" && (
-                  <h2 className="sticky top-0 z-[1] -mx-4 border-b border-border bg-background px-4 pt-4 pb-1.5 text-base font-bold text-foreground md:top-9 md:mx-0 md:py-2 md:text-sm">
+                  <h2 className="sticky top-0 z-[1] -mx-4 bg-background px-4 pt-4 pb-1 text-base font-bold text-foreground md:top-9 md:mx-0 md:pt-5 md:text-sm">
                     {STORAGE_LABELS[storage]} {group.length}
                   </h2>
                 )}
-                <ul className="flex flex-col divide-y divide-border border-b border-border md:[section:last-child>&]:border-b-0">
+                <ul className="flex flex-col">
                   {group.map((item) => (
                     <StockRow key={item.id} item={item} onChange={change} onTogglePick={togglePick} />
                   ))}
@@ -204,8 +204,8 @@ function StockRow({ item, onChange, onTogglePick }: RowProps) {
 
   return (
     <li
-      className={`${ROW_GRID} px-3 py-2.5 md:min-h-11 md:px-4 md:py-1 ${
-        short > 0 ? "bg-danger/5 shadow-[inset_3px_0_0_var(--danger)]" : "md:hover:bg-background"
+      className={`${ROW_GRID} rounded-lg px-3 py-2.5 md:min-h-12 md:px-4 md:py-1 ${
+        short > 0 ? "bg-danger/5 shadow-[inset_3px_0_0_var(--danger)]" : "md:hover:bg-surface"
       }`}
     >
       <div className={`flex min-w-0 flex-col ${managed ? "" : "col-span-2 md:col-span-1"}`}>

@@ -34,7 +34,7 @@ export function QtyInput({ id, label, value, min = 0, className = "", onChange }
         event.preventDefault();
         change(value + (event.key === "ArrowUp" ? 1 : -1));
       }}
-      className={`min-w-0 rounded-lg border border-border bg-background text-center font-semibold tabular-nums ${className}`}
+      className={`min-w-0 rounded-lg border border-border bg-surface text-center font-semibold tabular-nums ${className}`}
     />
   );
 }
