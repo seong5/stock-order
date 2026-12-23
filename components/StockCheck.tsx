@@ -1,18 +1,44 @@
-// 재고 체크 화면: 품목마다 발주 담기, 수량을 세는 품목은 현재고 입력
+// 재고 체크 화면: 보관 위치 탭과 상태 필터, 표(모바일은 행)에서 현재고 입력과 발주 담기
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
 import { ItemsLoadError, ItemsLoading, SaveErrorToast } from "@/components/ItemsStatus";
-import { QtyStepper } from "@/components/QtyStepper";
+import { QtyInput } from "@/components/QtyInput";
 import { useItems } from "@/components/useItems";
-import { STORAGES, STORAGE_LABELS, isQtyManaged, isShort, type Item } from "@/lib/items";
-import { suggestOrderQty } from "@/lib/order";
+import {
+  STORAGES,
+  STORAGE_LABELS,
+  isQtyManaged,
+  isShort,
+  shortageQty,
+  summarizeItems,
+  type Item,
+  type Storage,
+} from "@/lib/items";
+import { NO_SUPPLIER_LABEL, suggestOrderQty } from "@/lib/order";
 import { formatCheckedAt } from "@/lib/time";
+
+type StatusKind = "short" | "picked";
+type StatusFilter = { kind: StatusKind; ids: Set<string> } | null;
+
+const STATUS_FILTERS: { kind: StatusKind; label: string }[] = [
+  { kind: "short", label: "부족" },
+  { kind: "picked", label: "담음" },
+];
+
+const ROW_GRID =
+  "grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 md:grid-cols-[minmax(0,1fr)_4.5rem_3.5rem_3.5rem_5.5rem] md:gap-x-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_4.5rem_3.5rem_3.5rem_minmax(0,1fr)_5.5rem]";
+
+function matches(item: Item, kind: StatusKind): boolean {
+  return kind === "short" ? isShort(item) : item.orderQty !== null;
+}
 
 export function StockCheck() {
   const { items, load, retry, change, saveError, clearSaveError } = useItems();
   const [query, setQuery] = useState("");
+  const [tab, setTab] = useState<Storage | "all">("all");
+  const [status, setStatus] = useState<StatusFilter>(null);
 
   if (load.status === "loading") return <ItemsLoading />;
   if (load.status === "error") return <ItemsLoadError load={load} onRetry={retry} />;
@@ -26,7 +52,7 @@ export function StockCheck() {
         </div>
         <Link
           href="/items"
-          className="flex h-14 items-center justify-center rounded-xl bg-accent text-lg font-semibold text-accent-foreground"
+          className="flex h-14 items-center justify-center rounded-xl bg-accent text-lg font-semibold text-accent-foreground md:max-w-xs"
         >
           품목 등록하러 가기
         </Link>
@@ -34,17 +60,51 @@ export function StockCheck() {
     );
   }
 
+  const summary = summarizeItems(items);
   const keyword = query.trim().toLowerCase();
-  const visible = keyword ? items.filter((item) => item.name.toLowerCase().includes(keyword)) : items;
-  const pickedCount = items.filter((item) => item.orderQty !== null).length;
+  const visible = items.filter(
+    (item) =>
+      (tab === "all" || item.storage === tab) &&
+      (status === null || status.ids.has(item.id)) &&
+      item.name.toLowerCase().includes(keyword),
+  );
+  const tabs = [
+    { value: "all" as const, label: "전체", count: summary.total },
+    ...STORAGES.map((storage) => ({
+      value: storage,
+      label: STORAGE_LABELS[storage],
+      count: items.filter((item) => item.storage === storage).length,
+    })),
+  ];
+
+  function toggleStatus(kind: StatusKind) {
+    if (status?.kind === kind) return setStatus(null);
+    setStatus({ kind, ids: new Set(items.filter((item) => matches(item, kind)).map((item) => item.id)) });
+  }
 
   function togglePick(item: Item) {
     change(item.id, { orderQty: item.orderQty === null ? suggestOrderQty(item.minQty, item.currentQty) : null });
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-3">
+      <div role="group" aria-label="보관 위치" className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+        {tabs.map(({ value, label, count }) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={tab === value}
+            onClick={() => setTab(value)}
+            className={`h-11 shrink-0 rounded-lg px-4 font-semibold ${
+              tab === value ? "bg-foreground text-background" : "border border-border bg-surface text-muted"
+            }`}
+          >
+            {label} <span className="font-normal tabular-nums">{count}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
         <label htmlFor="stock-search" className="sr-only">
           품목 이름 검색
         </label>
@@ -55,79 +115,155 @@ export function StockCheck() {
           placeholder="품목 이름 검색"
           autoComplete="off"
           onChange={(event) => setQuery(event.target.value)}
-          className="h-12 w-full rounded-lg border border-border bg-surface px-3 text-base"
+          className="h-11 min-w-0 rounded-lg border border-border bg-surface px-3 text-base md:flex-1"
         />
+        <div role="group" aria-label="상태로 골라 보기" className="flex items-center gap-2">
+          {STATUS_FILTERS.map(({ kind, label }) => {
+            const active = status?.kind === kind;
+            const alert = kind === "short" && summary.short > 0;
+
+            return (
+              <button
+                key={kind}
+                type="button"
+                aria-pressed={active}
+                onClick={() => toggleStatus(kind)}
+                className={`flex h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold ${
+                  active ? "border-accent bg-accent/10 text-accent" : "border-border bg-surface"
+                }`}
+              >
+                {label}
+                <span className={`tabular-nums ${alert && !active ? "text-danger" : ""}`}>{summary[kind]}</span>
+              </button>
+            );
+          })}
+          <Link href="/order" className="ml-auto flex h-11 shrink-0 items-center px-2 text-sm font-semibold text-accent">
+            발주 목록 ›
+          </Link>
+        </div>
       </div>
 
-      <Link
-        href="/order"
-        className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 font-semibold"
-      >
-        <span>{pickedCount > 0 ? `발주에 담은 품목 ${pickedCount}개` : "발주에 담은 품목이 없습니다"}</span>
-        <span className="shrink-0 text-accent">발주 목록 ›</span>
-      </Link>
-
-      {visible.length === 0 && (
+      {visible.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border p-5 text-center text-muted">
-          &quot;{query.trim()}&quot;에 맞는 품목이 없습니다.
+          {keyword ? `"${query.trim()}"에 맞는 품목이 없습니다.` : "조건에 맞는 품목이 없습니다."}
         </p>
+      ) : (
+        <div className="flex flex-col">
+          <div
+            aria-hidden="true"
+            className={`${ROW_GRID} sticky top-0 z-[2] hidden h-9 border-b border-border bg-background px-4 text-xs font-semibold text-muted md:grid`}
+          >
+            <span>품목</span>
+            <span className="hidden lg:block">거래처</span>
+            <span className="text-center">현재고</span>
+            <span className="text-center">기준</span>
+            <span className="text-center">부족</span>
+            <span className="hidden lg:block">마지막 체크</span>
+            <span className="text-center">발주</span>
+          </div>
+
+          {STORAGES.map((storage) => {
+            const group = visible.filter((item) => item.storage === storage);
+            if (group.length === 0) return null;
+
+            return (
+              <section key={storage} className="flex flex-col">
+                {tab === "all" && (
+                  <h2 className="sticky top-0 z-[1] -mx-4 border-b border-border bg-background px-4 pt-4 pb-1.5 text-base font-bold text-foreground md:top-9 md:mx-0 md:pt-5 md:text-sm">
+                    {STORAGE_LABELS[storage]} {group.length}
+                  </h2>
+                )}
+                <ul className="flex flex-col">
+                  {group.map((item) => (
+                    <StockRow key={item.id} item={item} onChange={change} onTogglePick={togglePick} />
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
       )}
-
-      {STORAGES.map((storage) => {
-        const group = visible.filter((item) => item.storage === storage);
-        if (group.length === 0) return null;
-
-        return (
-          <section key={storage} className="flex flex-col gap-2">
-            <h2 className="sticky top-0 z-[1] -mx-4 bg-background px-4 py-2 text-sm font-semibold text-muted">
-              {STORAGE_LABELS[storage]} {group.length}
-            </h2>
-            <ul className="flex flex-col gap-2">
-              {group.map((item) => {
-                const picked = item.orderQty !== null;
-
-                return (
-                  <li key={item.id} className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 flex-col gap-0.5">
-                        <span className="font-semibold break-keep">{item.name}</span>
-                        {isQtyManaged(item) && (
-                          <span className="text-sm text-muted">
-                            기준 {item.minQty}
-                            {isShort(item) && <span className="font-semibold text-danger"> · 부족</span>}
-                            {" · "}
-                            {formatCheckedAt(item.updatedAt)} 체크
-                          </span>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        aria-pressed={picked}
-                        onClick={() => togglePick(item)}
-                        className={`h-12 shrink-0 rounded-lg px-4 font-semibold ${
-                          picked ? "bg-accent text-accent-foreground" : "border border-border"
-                        }`}
-                      >
-                        {picked ? `담음 ${item.orderQty}` : "발주 담기"}
-                      </button>
-                    </div>
-                    {isQtyManaged(item) && (
-                      <QtyStepper
-                        id={`stock-qty-${item.id}`}
-                        label={`${item.name} 현재고`}
-                        value={item.currentQty}
-                        onChange={(currentQty) => change(item.id, { currentQty })}
-                      />
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
 
       <SaveErrorToast message={saveError} onClose={clearSaveError} />
     </div>
+  );
+}
+
+type RowProps = {
+  item: Item;
+  onChange: (itemId: string, changes: { currentQty: number }) => void;
+  onTogglePick: (item: Item) => void;
+};
+
+function StockRow({ item, onChange, onTogglePick }: RowProps) {
+  const managed = isQtyManaged(item);
+  const short = shortageQty(item);
+  const picked = item.orderQty !== null;
+  const checkedAt = managed ? formatCheckedAt(item.updatedAt) : "";
+  const supplier = item.supplier ?? NO_SUPPLIER_LABEL;
+
+  return (
+    <li
+      className={`${ROW_GRID} rounded-lg px-3 py-2.5 md:min-h-12 md:px-4 md:py-1 ${
+        short > 0 ? "bg-danger/5 shadow-[inset_3px_0_0_var(--danger)]" : "md:hover:bg-subtle"
+      }`}
+    >
+      <div className={`flex min-w-0 flex-col ${managed ? "" : "col-span-2 md:col-span-1"}`}>
+        <span className="font-semibold break-keep md:font-medium">{item.name}</span>
+        {managed && (
+          <span className="text-sm text-muted md:hidden">
+            기준 {item.minQty}
+            {short > 0 && <span className="font-semibold text-danger"> · 부족 {short}</span>}
+            {checkedAt && ` · ${checkedAt}`}
+          </span>
+        )}
+        <span className="hidden truncate text-xs text-muted md:block lg:hidden">
+          {checkedAt && `${checkedAt} · `}
+          {supplier}
+        </span>
+      </div>
+
+      <span className="hidden truncate text-sm text-muted lg:block">{supplier}</span>
+
+      {managed ? (
+        <div className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="text-xs text-muted md:hidden">
+            현재
+          </span>
+          <QtyInput
+            id={`stock-qty-${item.id}`}
+            label={`${item.name} 현재고`}
+            value={item.currentQty}
+            onChange={(currentQty) => onChange(item.id, { currentQty })}
+            className="h-11 w-14 text-base md:h-9 md:w-full"
+          />
+        </div>
+      ) : (
+        <span className="hidden text-center text-xs text-muted md:block">세지 않음</span>
+      )}
+
+      <span className="hidden text-center tabular-nums md:block">{managed ? item.minQty : ""}</span>
+      <span className="hidden text-center font-bold text-danger tabular-nums md:block">
+        {short > 0 && (
+          <>
+            <span className="sr-only">부족 </span>
+            {short}
+          </>
+        )}
+      </span>
+      <span className="hidden truncate text-sm text-muted lg:block">{checkedAt}</span>
+
+      <button
+        type="button"
+        aria-pressed={picked}
+        aria-label={`${item.name} 발주 담기`}
+        onClick={() => onTogglePick(item)}
+        className={`h-11 min-w-16 shrink-0 rounded-lg border border-accent px-2 font-semibold md:h-9 md:w-full md:text-sm ${
+          picked ? "bg-accent text-accent-foreground" : "text-accent"
+        }`}
+      >
+        {picked ? `담음 ${item.orderQty}` : "담기"}
+      </button>
+    </li>
   );
 }
