@@ -79,7 +79,7 @@ export function ItemsManager() {
         <div className="flex flex-col gap-2">
           <div
             aria-hidden="true"
-            className="sticky top-0 z-[2] hidden h-9 items-center border-b border-border bg-background px-[calc(1rem+1px)] text-sm font-semibold text-muted md:flex"
+            className="sticky top-0 z-[2] hidden h-9 items-center border-b border-border bg-background px-4 text-sm font-semibold text-muted md:flex"
           >
             <div className={`${ROW_GRID} min-w-0 flex-1`}>
               <span>품목</span>
@@ -99,7 +99,7 @@ export function ItemsManager() {
                 <h2 className="sticky top-0 z-[1] bg-background py-2 text-sm font-semibold text-muted md:top-9">
                   {STORAGE_LABELS[storage]} {group.length}
                 </h2>
-                <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+                <ul className="divide-y divide-border border-y border-border">
                   {group.map((item) => {
                     const managed = isQtyManaged(item);
                     const short = isShort(item);
@@ -111,7 +111,7 @@ export function ItemsManager() {
                           type="button"
                           aria-label={`${item.name} 수정`}
                           onClick={() => openDialog(item)}
-                          className={`${ROW_GRID} flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-3 py-2 text-left hover:bg-background active:bg-background md:px-4`}
+                          className={`${ROW_GRID} flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-3 py-2 text-left hover:bg-surface active:bg-surface md:px-4`}
                         >
                           <span className="truncate font-semibold">{item.name}</span>
                           <span className="truncate text-sm text-muted md:hidden">
@@ -139,7 +139,7 @@ export function ItemsManager() {
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`${item.name} 상품 페이지 새 창으로 열기`}
-                            className={`${LINK_CELL} flex items-center border-l border-border px-4 text-sm font-semibold text-accent hover:bg-background active:bg-background`}
+                            className={`${LINK_CELL} flex items-center border-l border-border px-4 text-sm font-semibold text-accent hover:bg-surface active:bg-surface`}
                           >
                             상품 보기 ↗
                           </a>
