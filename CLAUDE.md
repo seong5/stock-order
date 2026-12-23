@@ -19,7 +19,8 @@
 - Next.js (App Router), TypeScript, Tailwind CSS
 - Supabase (Postgres) — 저장소 역할만 한다. Auth, Realtime, Storage는 쓰지 않는다
 - Vitest — 발주 계산과 입력 검증 로직만 테스트 (`lib/`의 순수 함수)
-- 배포: Vercel
+- 배포: Vercel (`main`에 머지하면 자동 배포)
+- CI: GitHub Actions — PR과 `main` 푸시마다 린트, 테스트, 빌드를 실행한다 (`.github/workflows/ci.yml`)
 
 ## 구조
 
