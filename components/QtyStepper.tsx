@@ -7,21 +7,22 @@ type Props = {
   id: string;
   label: string;
   value: number;
+  min?: number;
   onChange: (value: number) => void;
 };
 
 const BUTTON_CLASS =
   "h-12 w-12 shrink-0 rounded-lg border border-border text-2xl font-semibold disabled:opacity-40 active:bg-background";
 
-export function QtyStepper({ id, label, value, onChange }: Props) {
-  const change = (next: number) => onChange(Math.min(LIMITS.maxQty, Math.max(0, next)));
+export function QtyStepper({ id, label, value, min = 0, onChange }: Props) {
+  const change = (next: number) => onChange(Math.min(LIMITS.maxQty, Math.max(min, next)));
 
   return (
     <div className="flex items-center gap-2">
       <button
         type="button"
         aria-label={`${label} 1 줄이기`}
-        disabled={value <= 0}
+        disabled={value <= min}
         onClick={() => change(value - 1)}
         className={BUTTON_CLASS}
       >
@@ -29,6 +30,7 @@ export function QtyStepper({ id, label, value, onChange }: Props) {
       </button>
       <input
         id={id}
+        aria-label={label}
         type="text"
         inputMode="numeric"
         pattern="[0-9]*"

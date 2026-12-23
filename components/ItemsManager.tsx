@@ -1,12 +1,13 @@
 // 품목 관리 화면: 보관 위치별 목록, 등록·수정 창 열기, 예시 품목 채우기
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ItemFormDialog } from "@/components/ItemFormDialog";
+import { ItemsLoadError, ItemsLoading } from "@/components/ItemsStatus";
+import { useItems } from "@/components/useItems";
 import { itemsApi } from "@/lib/items-client";
 import { STORAGES, STORAGE_LABELS, isQtyManaged, isShort, sortItems, type Item } from "@/lib/items";
 
-type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "ready" };
 type DialogState = { item: Item | null; key: number } | null;
 
 const PRIMARY_BUTTON =
@@ -14,34 +15,11 @@ const PRIMARY_BUTTON =
 const SECONDARY_BUTTON = "h-14 w-full rounded-xl border border-border text-lg font-semibold disabled:opacity-60";
 
 export function ItemsManager({ storeId }: { storeId: string }) {
-  const [items, setItems] = useState<Item[]>([]);
-  const [load, setLoad] = useState<LoadState>({ status: "loading" });
-  const [reloadCount, setReloadCount] = useState(0);
+  const { items, load, retry, setItems } = useItems(storeId);
   const [dialog, setDialog] = useState<DialogState>(null);
   const [notice, setNotice] = useState("");
   const [samplePending, setSamplePending] = useState(false);
   const [sampleError, setSampleError] = useState("");
-
-  useEffect(() => {
-    let cancelled = false;
-    itemsApi.list(storeId).then((result) => {
-      if (cancelled) return;
-      if (result.ok) {
-        setItems(result.data.items);
-        setLoad({ status: "ready" });
-      } else {
-        setLoad({ status: "error", message: result.message });
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [storeId, reloadCount]);
-
-  function retry() {
-    setLoad({ status: "loading" });
-    setReloadCount((count) => count + 1);
-  }
 
   function openDialog(item: Item | null) {
     setNotice("");
@@ -61,27 +39,8 @@ export function ItemsManager({ storeId }: { storeId: string }) {
     }
   }
 
-  if (load.status === "loading") {
-    return (
-      <div role="status" aria-label="품목을 불러오는 중" className="flex flex-col gap-3">
-        <div className="h-14 animate-pulse rounded-xl bg-border/50" />
-        <div className="h-16 animate-pulse rounded-xl bg-border/50" />
-        <div className="h-16 animate-pulse rounded-xl bg-border/50" />
-        <div className="h-16 animate-pulse rounded-xl bg-border/50" />
-      </div>
-    );
-  }
-
-  if (load.status === "error") {
-    return (
-      <section role="alert" className="flex flex-col gap-3 rounded-xl border border-danger p-4">
-        <p className="font-semibold">{load.message}</p>
-        <button type="button" onClick={retry} className={SECONDARY_BUTTON}>
-          다시 시도
-        </button>
-      </section>
-    );
-  }
+  if (load.status === "loading") return <ItemsLoading />;
+  if (load.status === "error") return <ItemsLoadError load={load} onRetry={retry} />;
 
   const suppliers = [...new Set(items.flatMap((item) => (item.supplier ? [item.supplier] : [])))];
 
@@ -173,14 +132,14 @@ export function ItemsManager({ storeId }: { storeId: string }) {
           storeId={storeId}
           item={dialog.item}
           suppliers={suppliers}
-          onCreated={(item) => setItems((current) => sortItems([...current, item]))}
+          onCreated={(item) => setItems(sortItems([...items, item]))}
           onUpdated={(item) => {
-            setItems((current) => sortItems(current.map((it) => (it.id === item.id ? item : it))));
+            setItems(sortItems(items.map((it) => (it.id === item.id ? item : it))));
             setNotice(`"${item.name}"을(를) 수정했습니다.`);
             setDialog(null);
           }}
           onDeleted={(itemId) => {
-            setItems((current) => current.filter((it) => it.id !== itemId));
+            setItems(items.filter((it) => it.id !== itemId));
             setNotice("품목을 삭제했습니다.");
             setDialog(null);
           }}
