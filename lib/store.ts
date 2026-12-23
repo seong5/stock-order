@@ -8,6 +8,10 @@ export function createStoreId(): string {
   return crypto.randomUUID();
 }
 
-export function isValidStoreId(value: string): boolean {
+export function isUuid(value: string): boolean {
   return UUID_PATTERN.test(value);
+}
+
+export function isValidStoreId(value: string): boolean {
+  return isUuid(value);
 }
