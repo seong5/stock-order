@@ -6,6 +6,7 @@ create table public.items (
   name text not null check (btrim(name) <> ''),
   min_qty integer not null check (min_qty >= 0),
   current_qty integer not null default 0 check (current_qty >= 0),
+  order_qty integer check (order_qty is null or order_qty between 1 and 9999),
   storage text not null default 'room' check (storage in ('fridge', 'freezer', 'room')),
   supplier text,
   link text check (link is null or link ~* '^https://'),

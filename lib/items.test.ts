@@ -11,7 +11,7 @@ describe("parseNewItem", () => {
   it("이름과 기준 수량만 있으면 나머지는 기본값으로 채운다", () => {
     expect(parseNewItem({ name: "소주", minQty: 10 })).toEqual({
       ok: true,
-      value: { name: "소주", minQty: 10, currentQty: 0, storage: "room", supplier: null, link: null },
+      value: { name: "소주", minQty: 10, currentQty: 0, orderQty: null, storage: "room", supplier: null, link: null },
     });
   });
 
@@ -30,6 +30,7 @@ describe("parseNewItem", () => {
         name: "소주",
         minQty: 10,
         currentQty: 0,
+        orderQty: null,
         storage: "fridge",
         supplier: null,
         link: "https://www.coupang.com/vp/products/1",
@@ -79,7 +80,7 @@ describe("parseNewItem", () => {
   it("정의하지 않은 항목은 결과에 넣지 않는다", () => {
     const result = parseNewItem({ name: "소주", minQty: 1, id: "x", store_id: "y", updatedAt: "z" });
     expect(result.ok && Object.keys(result.value).sort()).toEqual(
-      ["currentQty", "link", "minQty", "name", "storage", "supplier"].sort(),
+      ["currentQty", "link", "minQty", "name", "orderQty", "storage", "supplier"].sort(),
     );
   });
 });
@@ -105,6 +106,19 @@ describe("parseItemPatch", () => {
   });
 });
 
+describe("발주 수량 입력", () => {
+  it("발주 수량은 비우거나 1 이상의 정수로 받는다", () => {
+    expect(parseItemPatch({ orderQty: 3 })).toEqual({ ok: true, value: { orderQty: 3 } });
+    expect(parseItemPatch({ orderQty: null })).toEqual({ ok: true, value: { orderQty: null } });
+  });
+
+  it("0, 음수, 소수, 너무 큰 발주 수량은 거절한다", () => {
+    for (const orderQty of [0, -1, 1.5, "2", 10000]) {
+      expect(parseItemPatch({ orderQty }).ok).toBe(false);
+    }
+  });
+});
+
 describe("toItem, toRow", () => {
   it("DB 행을 코드에서 쓰는 이름으로 바꾼다", () => {
     expect(
@@ -113,6 +127,7 @@ describe("toItem, toRow", () => {
         name: "소주",
         min_qty: 10,
         current_qty: 4,
+        order_qty: 6,
         storage: "fridge",
         supplier: "쿠팡",
         link: null,
@@ -123,6 +138,7 @@ describe("toItem, toRow", () => {
       name: "소주",
       minQty: 10,
       currentQty: 4,
+      orderQty: 6,
       storage: "fridge",
       supplier: "쿠팡",
       link: null,
@@ -133,6 +149,8 @@ describe("toItem, toRow", () => {
   it("입력에 있는 항목만 DB 열 이름으로 바꾼다", () => {
     expect(toRow({ currentQty: 0 })).toEqual({ current_qty: 0 });
     expect(toRow({ minQty: 5, supplier: null })).toEqual({ min_qty: 5, supplier: null });
+    expect(toRow({ orderQty: 3 })).toEqual({ order_qty: 3 });
+    expect(toRow({ orderQty: null })).toEqual({ order_qty: null });
   });
 });
 
@@ -162,7 +180,7 @@ describe("parseNewItem의 수량 문구", () => {
 
 describe("sortItems", () => {
   function item(id: string, name: string, storage: Item["storage"]): Item {
-    return { id, name, minQty: 1, currentQty: 0, storage, supplier: null, link: null, updatedAt: "" };
+    return { id, name, minQty: 1, currentQty: 0, orderQty: null, storage, supplier: null, link: null, updatedAt: "" };
   }
 
   it("냉장, 냉동, 실온 순으로 묶고 그 안에서는 이름순으로 둔다", () => {
