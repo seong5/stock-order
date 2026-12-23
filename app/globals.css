@@ -9,6 +9,7 @@
   --accent: #166534;
   --accent-foreground: #ffffff;
   --danger: #b91c1c;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -20,19 +21,6 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-danger: var(--danger);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0c0a09;
-    --foreground: #f5f5f4;
-    --surface: #1c1917;
-    --muted: #a8a29e;
-    --border: #44403c;
-    --accent: #4ade80;
-    --accent-foreground: #052e16;
-    --danger: #f87171;
-  }
 }
 
 body {
