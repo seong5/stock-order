@@ -1,4 +1,4 @@
-// 전체 페이지 공통 틀: 메타데이터, 본문 영역, 하단 탭
+// 전체 페이지 공통 틀: 메타데이터, 메뉴, 본문 영역
 
 import { Suspense } from "react";
 import type { Metadata } from "next";
@@ -15,11 +15,13 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className="h-full antialiased">
-      <body className="flex min-h-full flex-col">
-        <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 pt-6 pb-24">{children}</main>
+      <body className="flex min-h-full flex-col lg:flex-row">
         <Suspense fallback={null}>
           <StoreNav />
         </Suspense>
+        <main className="mx-auto flex w-full max-w-md min-w-0 flex-1 flex-col gap-6 px-4 pt-6 pb-24 md:max-w-3xl md:px-6 md:pb-10 lg:max-w-5xl lg:px-8">
+          {children}
+        </main>
       </body>
     </html>
   );

@@ -185,6 +185,20 @@ export function isShort(item: Pick<Item, "minQty" | "currentQty">): boolean {
   return isQtyManaged(item) && item.currentQty < item.minQty;
 }
 
+export function shortageQty(item: Pick<Item, "minQty" | "currentQty">): number {
+  return isShort(item) ? item.minQty - item.currentQty : 0;
+}
+
+export type ItemsSummary = { total: number; short: number; picked: number };
+
+export function summarizeItems(items: Pick<Item, "minQty" | "currentQty" | "orderQty">[]): ItemsSummary {
+  return {
+    total: items.length,
+    short: items.filter(isShort).length,
+    picked: items.filter((item) => item.orderQty !== null).length,
+  };
+}
+
 export function sortItems(items: Item[]): Item[] {
   return [...items].sort(
     (a, b) =>

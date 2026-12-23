@@ -1,7 +1,18 @@
 // lib/items.ts의 입력 검증, 변환, 정렬 테스트
 
 import { describe, expect, it } from "vitest";
-import { isQtyManaged, isShort, parseItemPatch, parseNewItem, sortItems, toItem, toRow, type Item } from "./items";
+import {
+  isQtyManaged,
+  isShort,
+  parseItemPatch,
+  parseNewItem,
+  shortageQty,
+  sortItems,
+  summarizeItems,
+  toItem,
+  toRow,
+  type Item,
+} from "./items";
 
 function messageOf(result: { ok: boolean; message?: string }) {
   return result.ok ? null : result.message;
@@ -165,6 +176,39 @@ describe("isQtyManaged, isShort", () => {
     expect(isShort({ minQty: 5, currentQty: 4 })).toBe(true);
     expect(isShort({ minQty: 5, currentQty: 5 })).toBe(false);
     expect(isShort({ minQty: 5, currentQty: 9 })).toBe(false);
+  });
+});
+
+describe("shortageQty", () => {
+  it("현재고가 기준보다 적으면 모자란 만큼을 돌려준다", () => {
+    expect(shortageQty({ minQty: 6, currentQty: 4 })).toBe(2);
+    expect(shortageQty({ minQty: 6, currentQty: 0 })).toBe(6);
+  });
+
+  it("현재고가 기준과 같거나 많으면 0이다", () => {
+    expect(shortageQty({ minQty: 6, currentQty: 6 })).toBe(0);
+    expect(shortageQty({ minQty: 6, currentQty: 9 })).toBe(0);
+  });
+
+  it("기준이 0이면 수량을 세지 않으므로 0이다", () => {
+    expect(shortageQty({ minQty: 0, currentQty: 0 })).toBe(0);
+  });
+});
+
+describe("summarizeItems", () => {
+  it("전체, 부족, 담은 품목 수를 센다", () => {
+    const items = [
+      { minQty: 6, currentQty: 4, orderQty: 2 },
+      { minQty: 6, currentQty: 6, orderQty: null },
+      { minQty: 0, currentQty: 0, orderQty: 1 },
+      { minQty: 3, currentQty: 0, orderQty: null },
+    ];
+
+    expect(summarizeItems(items)).toEqual({ total: 4, short: 2, picked: 2 });
+  });
+
+  it("품목이 없으면 모두 0이다", () => {
+    expect(summarizeItems([])).toEqual({ total: 0, short: 0, picked: 0 });
   });
 });
 

@@ -30,7 +30,7 @@ export function SaveErrorToast({ message, onClose }: { message: string; onClose:
   return (
     <div
       role="alert"
-      className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 mx-auto flex w-[min(100%-1.5rem,26rem)] items-start gap-3 rounded-xl border border-danger bg-surface p-4 shadow-lg"
+      className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 md:bottom-6 mx-auto flex w-[min(100%-1.5rem,26rem)] items-start gap-3 rounded-xl border border-danger bg-surface p-4 shadow-lg"
     >
       <p className="flex-1 text-sm font-semibold">{message}</p>
       <button type="button" onClick={onClose} className="-m-2 shrink-0 p-2 text-sm font-semibold text-muted">
