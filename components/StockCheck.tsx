@@ -28,7 +28,7 @@ const STATUS_FILTERS: { kind: StatusKind; label: string }[] = [
 ];
 
 const ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-2 md:grid-cols-[minmax(0,1fr)_5rem_3.5rem_3.5rem_5.5rem] md:gap-x-4 lg:grid-cols-[minmax(0,1fr)_5rem_3.5rem_3.5rem_8rem_7rem_5.5rem] lg:gap-x-5";
+  "grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 md:grid-cols-[minmax(0,1fr)_4.5rem_3.5rem_3.5rem_5.5rem] md:gap-x-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_4.5rem_3.5rem_3.5rem_minmax(0,1fr)_5.5rem]";
 
 function matches(item: Item, kind: StatusKind): boolean {
   return kind === "short" ? isShort(item) : item.orderQty !== null;
@@ -148,17 +148,17 @@ export function StockCheck() {
           {keyword ? `"${query.trim()}"에 맞는 품목이 없습니다.` : "조건에 맞는 품목이 없습니다."}
         </p>
       ) : (
-        <div className="flex flex-col">
+        <div className="flex flex-col md:overflow-clip md:rounded-xl md:border md:border-border md:bg-surface">
           <div
             aria-hidden="true"
-            className={`${ROW_GRID} sticky top-0 z-[2] hidden h-9 border-b border-border bg-background px-4 text-sm text-muted md:grid`}
+            className={`${ROW_GRID} sticky top-0 z-[2] hidden h-9 border-b border-border bg-background px-4 text-xs font-semibold text-muted md:grid`}
           >
             <span>품목</span>
-            <span className="text-center">현재고</span>
-            <span className="text-right">기준</span>
-            <span className="text-right">부족</span>
-            <span className="hidden lg:block">마지막 체크</span>
             <span className="hidden lg:block">거래처</span>
+            <span className="text-center">현재고</span>
+            <span className="text-center">기준</span>
+            <span className="text-center">부족</span>
+            <span className="hidden lg:block">마지막 체크</span>
             <span className="text-center">발주</span>
           </div>
 
@@ -169,11 +169,11 @@ export function StockCheck() {
             return (
               <section key={storage} className="flex flex-col">
                 {tab === "all" && (
-                  <h2 className="sticky top-0 z-[1] -mx-4 border-b border-border bg-background px-4 pt-4 pb-1.5 text-sm font-semibold text-muted md:top-9 md:mx-0">
+                  <h2 className="sticky top-0 z-[1] -mx-4 border-b border-border bg-background px-4 pt-4 pb-1.5 text-sm font-semibold text-muted md:top-9 md:mx-0 md:py-1 md:text-xs">
                     {STORAGE_LABELS[storage]} {group.length}
                   </h2>
                 )}
-                <ul className="flex flex-col divide-y divide-border border-b border-border">
+                <ul className="flex flex-col divide-y divide-border border-b border-border md:[section:last-child>&]:border-b-0">
                   {group.map((item) => (
                     <StockRow key={item.id} item={item} onChange={change} onTogglePick={togglePick} />
                   ))}
@@ -204,12 +204,12 @@ function StockRow({ item, onChange, onTogglePick }: RowProps) {
 
   return (
     <li
-      className={`${ROW_GRID} px-3 py-2.5 md:min-h-14 md:px-4 ${
-        short > 0 ? "bg-danger/5 shadow-[inset_3px_0_0_var(--danger)]" : ""
+      className={`${ROW_GRID} px-3 py-2.5 md:min-h-11 md:px-4 md:py-1 ${
+        short > 0 ? "bg-danger/5 shadow-[inset_3px_0_0_var(--danger)]" : "md:hover:bg-background"
       }`}
     >
       <div className={`flex min-w-0 flex-col ${managed ? "" : "col-span-2 md:col-span-1"}`}>
-        <span className="font-semibold break-keep">{item.name}</span>
+        <span className="font-semibold break-keep md:font-medium">{item.name}</span>
         {managed && (
           <span className="text-sm text-muted md:hidden">
             기준 {item.minQty}
@@ -217,11 +217,13 @@ function StockRow({ item, onChange, onTogglePick }: RowProps) {
             {checkedAt && ` · ${checkedAt}`}
           </span>
         )}
-        <span className="hidden truncate text-sm text-muted md:block lg:hidden">
+        <span className="hidden truncate text-xs text-muted md:block lg:hidden">
           {checkedAt && `${checkedAt} · `}
           {supplier}
         </span>
       </div>
+
+      <span className="hidden truncate text-sm text-muted lg:block">{supplier}</span>
 
       {managed ? (
         <div className="flex items-center gap-1.5">
@@ -233,34 +235,31 @@ function StockRow({ item, onChange, onTogglePick }: RowProps) {
             label={`${item.name} 현재고`}
             value={item.currentQty}
             onChange={(currentQty) => onChange(item.id, { currentQty })}
-            className="h-11 w-14 text-base md:w-full"
+            className="h-11 w-14 text-base md:h-9 md:w-full"
           />
         </div>
       ) : (
-        <span className="hidden text-center text-sm text-muted md:block">세지 않음</span>
+        <span className="hidden text-center text-xs text-muted md:block">세지 않음</span>
       )}
 
-      <span className="hidden text-right tabular-nums md:block">{managed ? item.minQty : "–"}</span>
-      <span className="hidden text-right tabular-nums md:block">
-        {short > 0 ? (
-          <span className="font-bold text-danger">
+      <span className="hidden text-center tabular-nums md:block">{managed ? item.minQty : ""}</span>
+      <span className="hidden text-center font-bold text-danger tabular-nums md:block">
+        {short > 0 && (
+          <>
             <span className="sr-only">부족 </span>
             {short}
-          </span>
-        ) : (
-          <span className="text-muted">–</span>
+          </>
         )}
       </span>
-      <span className="hidden text-sm text-muted lg:block">{checkedAt || "–"}</span>
-      <span className="hidden truncate text-sm text-muted lg:block">{supplier}</span>
+      <span className="hidden truncate text-sm text-muted lg:block">{checkedAt}</span>
 
       <button
         type="button"
         aria-pressed={picked}
         aria-label={`${item.name} 발주 담기`}
         onClick={() => onTogglePick(item)}
-        className={`h-11 min-w-16 shrink-0 rounded-lg px-2 font-semibold md:w-full ${
-          picked ? "bg-accent text-accent-foreground" : "border border-border"
+        className={`h-11 min-w-16 shrink-0 rounded-lg border border-accent px-2 font-semibold md:h-9 md:w-full md:text-sm ${
+          picked ? "bg-accent text-accent-foreground" : "text-accent"
         }`}
       >
         {picked ? `담음 ${item.orderQty}` : "담기"}

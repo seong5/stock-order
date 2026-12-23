@@ -13,7 +13,7 @@ type DialogState = { item: Item | null; key: number } | null;
 
 const PRIMARY_BUTTON =
   "h-14 w-full rounded-xl bg-accent text-lg font-semibold text-accent-foreground disabled:opacity-60";
-const ROW_GRID = "md:grid md:grid-cols-[minmax(0,1fr)_4rem_4rem_9rem] md:items-center md:gap-x-5";
+const ROW_GRID = "md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_4rem_4rem] md:items-center md:gap-x-5";
 const LINK_CELL = "shrink-0 md:w-28";
 const SECONDARY_BUTTON = "h-14 w-full rounded-xl border border-border text-lg font-semibold disabled:opacity-60";
 
@@ -76,16 +76,16 @@ export function ItemsManager() {
           )}
         </section>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col md:overflow-clip md:rounded-xl md:border md:border-border md:bg-surface">
           <div
             aria-hidden="true"
-            className="sticky top-0 z-[2] hidden h-9 items-center border-b border-border bg-background px-4 text-sm font-semibold text-muted md:flex"
+            className="sticky top-0 z-[2] hidden h-9 items-center border-b border-border bg-background px-4 text-xs font-semibold text-muted md:flex"
           >
             <div className={`${ROW_GRID} min-w-0 flex-1`}>
               <span>품목</span>
-              <span className="text-right">현재고</span>
-              <span className="text-right">기준</span>
               <span>거래처</span>
+              <span className="text-center">현재고</span>
+              <span className="text-center">기준</span>
             </div>
             <span className={`${LINK_CELL} pl-4`}>상품 링크</span>
           </div>
@@ -96,24 +96,24 @@ export function ItemsManager() {
 
             return (
               <section key={storage} className="flex flex-col">
-                <h2 className="sticky top-0 z-[1] bg-background py-2 text-sm font-semibold text-muted md:top-9">
+                <h2 className="sticky top-0 z-[1] border-b border-border bg-background pt-4 pb-1.5 text-sm font-semibold text-muted md:top-9 md:px-4 md:py-1 md:text-xs">
                   {STORAGE_LABELS[storage]} {group.length}
                 </h2>
-                <ul className="divide-y divide-border border-y border-border">
+                <ul className="divide-y divide-border border-b border-border md:[section:last-child>&]:border-b-0">
                   {group.map((item) => {
                     const managed = isQtyManaged(item);
                     const short = isShort(item);
                     const supplier = item.supplier ?? NO_SUPPLIER_LABEL;
 
                     return (
-                      <li key={item.id} className="flex min-h-14 items-stretch">
+                      <li key={item.id} className="flex min-h-14 items-stretch md:min-h-11">
                         <button
                           type="button"
                           aria-label={`${item.name} 수정`}
                           onClick={() => openDialog(item)}
-                          className={`${ROW_GRID} flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-3 py-2 text-left hover:bg-surface active:bg-surface md:px-4`}
+                          className={`${ROW_GRID} flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-3 py-2 text-left hover:bg-background active:bg-background md:px-4 md:py-1`}
                         >
-                          <span className="truncate font-semibold">{item.name}</span>
+                          <span className="truncate font-semibold md:font-medium">{item.name}</span>
                           <span className="truncate text-sm text-muted md:hidden">
                             {managed && (
                               <>
@@ -126,12 +126,12 @@ export function ItemsManager() {
                             )}
                             {supplier}
                           </span>
-                          <span className={`hidden text-right tabular-nums md:block ${short ? "font-bold text-danger" : ""}`}>
-                            {managed ? item.currentQty : "–"}
+                          <span className="hidden truncate text-sm text-muted md:block">{supplier}</span>
+                          <span className={`hidden text-center tabular-nums md:block ${short ? "font-bold text-danger" : ""}`}>
+                            {managed ? item.currentQty : ""}
                             {short && <span className="sr-only"> 부족</span>}
                           </span>
-                          <span className="hidden text-right tabular-nums md:block">{managed ? item.minQty : "–"}</span>
-                          <span className="hidden truncate text-sm text-muted md:block">{supplier}</span>
+                          <span className="hidden text-center tabular-nums md:block">{managed ? item.minQty : ""}</span>
                         </button>
                         {item.link ? (
                           <a
@@ -139,14 +139,12 @@ export function ItemsManager() {
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`${item.name} 상품 페이지 새 창으로 열기`}
-                            className={`${LINK_CELL} flex items-center border-l border-border px-4 text-sm font-semibold text-accent hover:bg-surface active:bg-surface`}
+                            className={`${LINK_CELL} flex items-center border-l border-border px-4 text-sm font-semibold text-accent hover:bg-background active:bg-background`}
                           >
                             상품 보기 ↗
                           </a>
                         ) : (
-                          <span className={`${LINK_CELL} hidden items-center border-l border-border px-4 text-sm text-muted md:flex`}>
-                            –
-                          </span>
+                          <span aria-hidden="true" className={`${LINK_CELL} hidden border-l border-border md:block`} />
                         )}
                       </li>
                     );

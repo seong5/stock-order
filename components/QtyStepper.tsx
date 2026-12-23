@@ -17,7 +17,7 @@ const BUTTON_CLASS = "shrink-0 rounded-lg border border-border font-semibold dis
 
 export function QtyStepper({ id, label, value, min = 0, compact = false, onChange }: Props) {
   const change = (next: number) => onChange(clampQty(next, min));
-  const buttonClass = `${BUTTON_CLASS} ${compact ? "h-11 w-11 text-xl" : "h-12 w-12 text-2xl"}`;
+  const buttonClass = `${BUTTON_CLASS} ${compact ? "h-11 w-11 text-xl md:h-9 md:w-9 md:text-lg" : "h-12 w-12 text-2xl"}`;
 
   return (
     <div className={`flex items-center ${compact ? "gap-1" : "gap-2"}`}>
@@ -37,7 +37,7 @@ export function QtyStepper({ id, label, value, min = 0, compact = false, onChang
         value={value}
         min={min}
         onChange={onChange}
-        className={`w-full ${compact ? "h-11 text-base" : "h-12 text-lg"}`}
+        className={`w-full ${compact ? "h-11 text-base md:h-9" : "h-12 text-lg"}`}
       />
       <button
         type="button"

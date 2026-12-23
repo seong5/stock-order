@@ -11,7 +11,7 @@ import { NO_SUPPLIER_LABEL, buildOrderList, countOrderLines, formatOrderText, ty
 type Removed = { id: string; name: string; orderQty: number };
 
 const ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 md:grid-cols-[minmax(0,1fr)_6rem_9.5rem_6.5rem] md:gap-x-5";
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 md:grid-cols-[minmax(0,1fr)_6rem_8.5rem_6rem] md:gap-x-5";
 const COPY_BUTTON = "h-14 w-full rounded-xl border border-border text-lg font-semibold";
 
 export function OrderList() {
@@ -81,7 +81,7 @@ export function OrderList() {
           <div className="flex min-w-0 flex-1 flex-col gap-4">
             <div
               aria-hidden="true"
-              className={`${ROW_GRID} sticky top-0 z-[1] hidden h-9 border-b border-border bg-background px-4 text-sm font-semibold text-muted md:grid`}
+              className={`${ROW_GRID} sticky top-0 z-[1] hidden h-9 rounded-lg bg-border/40 px-[calc(1rem+1px)] text-xs font-semibold text-muted md:grid`}
             >
               <span>품목</span>
               <span>구매처</span>
@@ -106,24 +106,24 @@ export function OrderList() {
                       이 거래처만 복사
                     </button>
                   </div>
-                  <ul className="divide-y divide-border border-y border-border">
+                  <ul className="divide-y divide-border border-y border-border md:overflow-clip md:rounded-xl md:border md:bg-surface">
                     {group.lines.map((line) => (
-                      <li key={line.id} className={`${ROW_GRID} px-3 py-2 md:min-h-14 md:px-4`}>
-                        <span className="min-w-0 font-semibold break-keep">{line.name}</span>
+                      <li key={line.id} className={`${ROW_GRID} px-3 py-2.5 md:min-h-11 md:px-4 md:py-1 md:hover:bg-background`}>
+                        <span className="min-w-0 font-semibold break-keep md:font-medium">{line.name}</span>
                         {line.purchaseUrl ? (
                           <a
                             href={line.purchaseUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`${line.name} 상품 페이지 새 창으로 열기`}
-                            className="flex h-11 shrink-0 items-center text-sm font-semibold text-accent"
+                            className="flex h-11 shrink-0 items-center text-sm font-semibold text-accent md:h-9"
                           >
                             상품 보기 ↗
                           </a>
                         ) : (
-                          <span className="text-sm text-muted max-md:invisible">–</span>
+                          <span aria-hidden="true" />
                         )}
-                        <div className="w-[9.5rem]">
+                        <div className="w-[9.5rem] md:w-full">
                           <QtyStepper
                             compact
                             id={`order-qty-${line.id}`}
@@ -137,7 +137,7 @@ export function OrderList() {
                           type="button"
                           aria-label={`${line.name} 주문 완료`}
                           onClick={() => complete(line)}
-                          className="h-11 rounded-lg bg-accent px-3 font-semibold text-accent-foreground md:w-full"
+                          className="h-11 rounded-lg bg-accent px-3 font-semibold text-accent-foreground md:h-9 md:w-full md:text-sm"
                         >
                           주문 완료
                         </button>
