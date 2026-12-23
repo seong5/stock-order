@@ -6,7 +6,8 @@ import { useParams, usePathname } from "next/navigation";
 import { isValidStoreId } from "@/lib/store";
 
 const TABS = [
-  { path: "", label: "홈" },
+  { path: "", label: "재고 체크" },
+  { path: "/order", label: "발주 목록" },
   { path: "/items", label: "품목 관리" },
 ];
 
