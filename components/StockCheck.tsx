@@ -4,7 +4,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ItemsLoadError, ItemsLoading, SaveErrorToast } from "@/components/ItemsStatus";
-import { QtyStepper } from "@/components/QtyStepper";
+import { QtyInput } from "@/components/QtyInput";
 import { useItems } from "@/components/useItems";
 import {
   STORAGES,
@@ -29,7 +29,7 @@ const FILTERS: { kind: FilterKind; label: string; empty: string }[] = [
 ];
 
 const ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-2 md:grid-cols-[minmax(0,1fr)_9.5rem_3.5rem_3.5rem_5.5rem] md:gap-x-3 lg:gap-x-5 lg:grid-cols-[minmax(0,1fr)_9.5rem_3.5rem_3.5rem_8rem_7rem_5.5rem]";
+  "grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-2 md:grid-cols-[minmax(0,1fr)_5rem_3.5rem_3.5rem_5.5rem] md:gap-x-4 lg:grid-cols-[minmax(0,1fr)_5rem_3.5rem_3.5rem_8rem_7rem_5.5rem] lg:gap-x-5";
 
 function matches(item: Item, kind: FilterKind): boolean {
   if (kind === "short") return isShort(item);
@@ -190,11 +190,15 @@ function StockRow({ item, onChange, onTogglePick }: RowProps) {
         short > 0 ? "bg-danger/5 shadow-[inset_3px_0_0_var(--danger)]" : ""
       }`}
     >
-      <div className={`flex min-w-0 flex-col ${managed ? "col-span-3" : "col-span-2"} md:col-span-1`}>
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="min-w-0 font-semibold break-keep">{item.name}</span>
-          {checkedAt && <span className="shrink-0 text-xs text-muted md:hidden">{checkedAt}</span>}
-        </div>
+      <div className={`flex min-w-0 flex-col ${managed ? "" : "col-span-2 md:col-span-1"}`}>
+        <span className="font-semibold break-keep">{item.name}</span>
+        {managed && (
+          <span className="text-sm text-muted md:hidden">
+            기준 {item.minQty}
+            {short > 0 && <span className="font-semibold text-danger"> · 부족 {short}</span>}
+            {checkedAt && ` · ${checkedAt}`}
+          </span>
+        )}
         <span className="hidden truncate text-sm text-muted md:block lg:hidden">
           {checkedAt && `${checkedAt} · `}
           {supplier}
@@ -202,21 +206,18 @@ function StockRow({ item, onChange, onTogglePick }: RowProps) {
       </div>
 
       {managed ? (
-        <>
-          <div className="flex min-w-0 flex-col text-sm leading-tight text-muted md:hidden">
-            <span>기준 {item.minQty}</span>
-            {short > 0 && <span className="font-semibold text-danger">부족 {short}</span>}
-          </div>
-          <div className="w-[9.5rem]">
-            <QtyStepper
-              compact
-              id={`stock-qty-${item.id}`}
-              label={`${item.name} 현재고`}
-              value={item.currentQty}
-              onChange={(currentQty) => onChange(item.id, { currentQty })}
-            />
-          </div>
-        </>
+        <div className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="text-xs text-muted md:hidden">
+            현재
+          </span>
+          <QtyInput
+            id={`stock-qty-${item.id}`}
+            label={`${item.name} 현재고`}
+            value={item.currentQty}
+            onChange={(currentQty) => onChange(item.id, { currentQty })}
+            className="h-11 w-14 text-base md:w-full"
+          />
+        </div>
       ) : (
         <span className="hidden text-center text-sm text-muted md:block">세지 않음</span>
       )}
