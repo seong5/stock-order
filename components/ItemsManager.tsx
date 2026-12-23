@@ -96,7 +96,7 @@ export function ItemsManager() {
 
             return (
               <section key={storage} className="flex flex-col">
-                <h2 className="sticky top-0 z-[1] border-b border-border bg-background pt-4 pb-1.5 text-sm font-semibold text-muted md:top-9 md:px-4 md:py-1 md:text-xs">
+                <h2 className="sticky top-0 z-[1] border-b border-border bg-background pt-4 pb-1.5 text-base font-bold text-foreground md:top-9 md:px-4 md:py-2 md:text-sm">
                   {STORAGE_LABELS[storage]} {group.length}
                 </h2>
                 <ul className="divide-y divide-border border-b border-border md:[section:last-child>&]:border-b-0">
