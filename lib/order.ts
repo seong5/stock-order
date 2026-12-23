@@ -1,4 +1,4 @@
-// 부족한 품목의 발주 수량 계산과 거래처별 묶기
+// 부족한 품목의 발주 수량 계산, 거래처별 묶기, 구매처 주소 생성
 
 export type OrderItem = {
   name: string;
@@ -11,12 +11,15 @@ export type OrderItem = {
 export type OrderLine = {
   name: string;
   orderQty: number;
+  purchaseUrl: string | null;
 };
 
 export type OrderGroup = {
   supplier: string | null;
   lines: OrderLine[];
 };
+
+const COUPANG_SEARCH_URL = "https://www.coupang.com/np/search?q=";
 
 export function calcOrderQty(minQty: number, currentQty: number): number {
   return Math.max(0, minQty - currentQty);
@@ -25,6 +28,30 @@ export function calcOrderQty(minQty: number, currentQty: number): number {
 function normalizeSupplier(supplier: string | null): string | null {
   const trimmed = supplier?.trim() ?? "";
   return trimmed === "" ? null : trimmed;
+}
+
+function isHttpsUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function isCoupang(supplier: string | null): boolean {
+  const name = supplier?.toLowerCase() ?? "";
+  return name.includes("쿠팡") || name.includes("coupang");
+}
+
+export function getPurchaseUrl(item: Pick<OrderItem, "name" | "supplier" | "link">): string | null {
+  const link = item.link?.trim() ?? "";
+  if (isHttpsUrl(link)) return link;
+
+  const name = item.name.trim();
+  if (isCoupang(item.supplier) && name !== "") {
+    return COUPANG_SEARCH_URL + encodeURIComponent(name);
+  }
+  return null;
 }
 
 export function buildOrderList(items: OrderItem[]): OrderGroup[] {
@@ -36,7 +63,7 @@ export function buildOrderList(items: OrderItem[]): OrderGroup[] {
 
     const supplier = normalizeSupplier(item.supplier);
     const lines = linesBySupplier.get(supplier) ?? [];
-    lines.push({ name: item.name, orderQty });
+    lines.push({ name: item.name, orderQty, purchaseUrl: getPurchaseUrl(item) });
     linesBySupplier.set(supplier, lines);
   }
 
