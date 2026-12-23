@@ -22,6 +22,7 @@ export type Item = {
   name: string;
   minQty: number;
   currentQty: number;
+  orderQty: number | null;
   storage: Storage;
   supplier: string | null;
   link: string | null;
@@ -33,6 +34,7 @@ export type ItemRow = {
   name: string;
   min_qty: number;
   current_qty: number;
+  order_qty: number | null;
   storage: Storage;
   supplier: string | null;
   link: string | null;
@@ -44,7 +46,7 @@ export type ItemInputRow = Omit<ItemRow, "id" | "updated_at">;
 
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; message: string };
 
-export const ITEM_COLUMNS = "id, name, min_qty, current_qty, storage, supplier, link, updated_at";
+export const ITEM_COLUMNS = "id, name, min_qty, current_qty, order_qty, storage, supplier, link, updated_at";
 
 type FieldParser<T> = (value: unknown) => ParseResult<T>;
 
@@ -67,6 +69,14 @@ const parseQty =
     if (value > LIMITS.maxQty) return fail(`${label} ${LIMITS.maxQty} 이하여야 합니다.`);
     return pass(value);
   };
+
+const parseOrderQty: FieldParser<number | null> = (value) => {
+  if (value === null || value === undefined) return pass(null);
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > LIMITS.maxQty) {
+    return fail(`발주 수량은 1 이상 ${LIMITS.maxQty} 이하의 정수여야 합니다.`);
+  }
+  return pass(value);
+};
 
 const parseStorage: FieldParser<Storage> = (value) => {
   const storage = STORAGES.find((candidate) => candidate === value);
@@ -105,6 +115,7 @@ const FIELD_PARSERS: { [K in keyof ItemInput]: FieldParser<ItemInput[K]> } = {
   name: parseName,
   minQty: parseQty("기준 수량은"),
   currentQty: parseQty("현재고는"),
+  orderQty: parseOrderQty,
   storage: parseStorage,
   supplier: parseSupplier,
   link: parseLink,
@@ -146,6 +157,7 @@ export function toItem(row: ItemRow): Item {
     name: row.name,
     minQty: row.min_qty,
     currentQty: row.current_qty,
+    orderQty: row.order_qty,
     storage: row.storage,
     supplier: row.supplier,
     link: row.link,
@@ -158,6 +170,7 @@ export function toRow(input: Partial<ItemInput>): Partial<ItemInputRow> {
   if (input.name !== undefined) row.name = input.name;
   if (input.minQty !== undefined) row.min_qty = input.minQty;
   if (input.currentQty !== undefined) row.current_qty = input.currentQty;
+  if (input.orderQty !== undefined) row.order_qty = input.orderQty;
   if (input.storage !== undefined) row.storage = input.storage;
   if (input.supplier !== undefined) row.supplier = input.supplier;
   if (input.link !== undefined) row.link = input.link;

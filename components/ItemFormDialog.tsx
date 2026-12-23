@@ -8,7 +8,6 @@ import { LIMITS, STORAGES, STORAGE_LABELS, parseNewItem, type Item, type Storage
 import { parseShareText } from "@/lib/share";
 
 type Props = {
-  storeId: string;
   item: Item | null;
   suppliers: string[];
   onCreated: (item: Item) => void;
@@ -33,7 +32,7 @@ function initialValues(item: Item | null): FormValues {
   };
 }
 
-export function ItemFormDialog({ storeId, item, suppliers, onCreated, onUpdated, onDeleted, onClose }: Props) {
+export function ItemFormDialog({ item, suppliers, onCreated, onUpdated, onDeleted, onClose }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const [values, setValues] = useState<FormValues>(() => initialValues(item));
@@ -77,7 +76,7 @@ export function ItemFormDialog({ storeId, item, suppliers, onCreated, onUpdated,
     const { name, minQty, currentQty, storage, supplier, link } = parsed.value;
 
     if (item) {
-      const result = await itemsApi.update(storeId, item.id, {
+      const result = await itemsApi.update(item.id, {
         name,
         minQty,
         storage,
@@ -91,7 +90,7 @@ export function ItemFormDialog({ storeId, item, suppliers, onCreated, onUpdated,
       return;
     }
 
-    const result = await itemsApi.create(storeId, parsed.value);
+    const result = await itemsApi.create(parsed.value);
     setPending(false);
     if (!result.ok) {
       setError(result.message);
@@ -108,7 +107,7 @@ export function ItemFormDialog({ storeId, item, suppliers, onCreated, onUpdated,
     if (!item) return;
     setPending(true);
     setError("");
-    const result = await itemsApi.remove(storeId, item.id);
+    const result = await itemsApi.remove(item.id);
     setPending(false);
     if (result.ok) onDeleted(item.id);
     else setError(result.message);

@@ -1,21 +1,16 @@
-// 매장의 품목 조회와 등록 API
+// 품목 조회와 등록 API
 
 import { MESSAGES, errorResponse, jsonResponse, readJsonBody, serverErrorResponse } from "@/lib/api";
 import { ITEM_COLUMNS, LIMITS, parseNewItem, sortItems, toItem, toRow, type ItemRow } from "@/lib/items";
-import { isValidStoreId } from "@/lib/store";
+import { getStoreId } from "@/lib/store";
 import { getSupabase } from "@/lib/supabase";
 
-type Context = RouteContext<"/api/stores/[storeId]/items">;
-
-export async function GET(_request: Request, ctx: Context) {
-  const { storeId } = await ctx.params;
-  if (!isValidStoreId(storeId)) return errorResponse(404, MESSAGES.storeNotFound);
-
+export async function GET() {
   try {
     const { data, error } = await getSupabase()
       .from("items")
       .select(ITEM_COLUMNS)
-      .eq("store_id", storeId)
+      .eq("store_id", getStoreId())
       .returns<ItemRow[]>();
     if (error) return serverErrorResponse("items.list", MESSAGES.loadFailed, error);
 
@@ -25,15 +20,13 @@ export async function GET(_request: Request, ctx: Context) {
   }
 }
 
-export async function POST(request: Request, ctx: Context) {
-  const { storeId } = await ctx.params;
-  if (!isValidStoreId(storeId)) return errorResponse(404, MESSAGES.storeNotFound);
-
+export async function POST(request: Request) {
   const parsed = parseNewItem(await readJsonBody(request));
   if (!parsed.ok) return errorResponse(400, parsed.message);
 
   try {
     const supabase = getSupabase();
+    const storeId = getStoreId();
 
     const { count, error: countError } = await supabase
       .from("items")

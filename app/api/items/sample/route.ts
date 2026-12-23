@@ -3,15 +3,13 @@
 import { MESSAGES, errorResponse, jsonResponse, serverErrorResponse } from "@/lib/api";
 import { ITEM_COLUMNS, sortItems, toItem, toRow, type ItemRow } from "@/lib/items";
 import { SAMPLE_ITEMS } from "@/lib/sample-items";
-import { isValidStoreId } from "@/lib/store";
+import { getStoreId } from "@/lib/store";
 import { getSupabase } from "@/lib/supabase";
 
-export async function POST(_request: Request, ctx: RouteContext<"/api/stores/[storeId]/items/sample">) {
-  const { storeId } = await ctx.params;
-  if (!isValidStoreId(storeId)) return errorResponse(404, MESSAGES.storeNotFound);
-
+export async function POST() {
   try {
     const supabase = getSupabase();
+    const storeId = getStoreId();
 
     const { count, error: countError } = await supabase
       .from("items")
