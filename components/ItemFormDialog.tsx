@@ -1,10 +1,11 @@
-// 품목 등록·수정 창 (쿠팡 공유 글 붙여 넣기와 삭제 포함)
+// 품목 등록·수정 창 (쿠팡·직접 거래 선택, 쿠팡 공유 글 붙여 넣기, 삭제 포함)
 "use client";
 
 import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
 import { QtyStepper } from "@/components/QtyStepper";
 import { itemsApi } from "@/lib/items-client";
 import { LIMITS, STORAGES, STORAGE_LABELS, parseNewItem, type Item, type Storage } from "@/lib/items";
+import { COUPANG_SUPPLIER, isCoupang } from "@/lib/order";
 import { parseShareText } from "@/lib/share";
 
 type Props = {
@@ -16,10 +17,21 @@ type Props = {
   onClose: () => void;
 };
 
+type Channel = "coupang" | "direct";
+
+const CHANNELS: Channel[] = ["coupang", "direct"];
+const CHANNEL_LABELS: Record<Channel, string> = { coupang: "쿠팡", direct: "직접 거래" };
+
 type FormValues = { name: string; minQty: number; currentQty: number; storage: Storage; supplier: string; link: string };
 
 const INPUT_CLASS = "h-12 w-full rounded-lg border border-border bg-background px-3 text-base";
 const LABEL_CLASS = "text-sm font-semibold";
+const CHOICE_CLASS =
+  "flex h-12 items-center justify-center rounded-lg border border-border font-semibold peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent";
+
+function initialChannel(item: Item | null): Channel {
+  return item === null || isCoupang(item.supplier) ? "coupang" : "direct";
+}
 
 function initialValues(item: Item | null): FormValues {
   return {
@@ -27,7 +39,7 @@ function initialValues(item: Item | null): FormValues {
     minQty: item?.minQty ?? 0,
     currentQty: item?.currentQty ?? 0,
     storage: item?.storage ?? "room",
-    supplier: item?.supplier ?? "",
+    supplier: item && !isCoupang(item.supplier) ? (item.supplier ?? "") : "",
     link: item?.link ?? "",
   };
 }
@@ -36,6 +48,7 @@ export function ItemFormDialog({ item, suppliers, onCreated, onUpdated, onDelete
   const dialogRef = useRef<HTMLDialogElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const [values, setValues] = useState<FormValues>(() => initialValues(item));
+  const [channel, setChannel] = useState<Channel>(() => initialChannel(item));
   const [currentQtyTouched, setCurrentQtyTouched] = useState(item !== null);
   const [pending, setPending] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -56,6 +69,7 @@ export function ItemFormDialog({ item, suppliers, onCreated, onUpdated, onDelete
 
     event.preventDefault();
     setValues((current) => ({ ...current, name: shared.name, link: shared.link }));
+    if (isCoupang(shared.link)) setChannel("coupang");
     setError("");
     setNotice("공유 글에서 이름과 링크를 채웠습니다.");
   }
@@ -63,7 +77,12 @@ export function ItemFormDialog({ item, suppliers, onCreated, onUpdated, onDelete
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const quantityManaged = values.minQty > 0;
-    const parsed = parseNewItem({ ...values, currentQty: quantityManaged ? values.currentQty : (item?.currentQty ?? 0) });
+    const coupangSupplier = item && isCoupang(item.supplier) ? item.supplier : COUPANG_SUPPLIER;
+    const parsed = parseNewItem({
+      ...values,
+      supplier: channel === "coupang" ? coupangSupplier : values.supplier,
+      currentQty: quantityManaged ? values.currentQty : (item?.currentQty ?? 0),
+    });
     if (!parsed.ok) {
       setNotice("");
       setError(parsed.message);
@@ -199,34 +218,55 @@ export function ItemFormDialog({ item, suppliers, onCreated, onUpdated, onDelete
                   onChange={() => set("storage", storage)}
                   className="peer sr-only"
                 />
-                <span className="flex h-12 items-center justify-center rounded-lg border border-border font-semibold peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
-                  {STORAGE_LABELS[storage]}
-                </span>
+                <span className={CHOICE_CLASS}>{STORAGE_LABELS[storage]}</span>
               </label>
             ))}
           </div>
         </fieldset>
 
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="item-supplier" className={LABEL_CLASS}>
-            거래처 <span className="font-normal text-muted">(선택)</span>
-          </label>
-          <input
-            id="item-supplier"
-            list="item-supplier-options"
-            value={values.supplier}
-            maxLength={LIMITS.supplierLength}
-            autoComplete="off"
-            placeholder="예: 쿠팡"
-            onChange={(event) => set("supplier", event.target.value)}
-            className={INPUT_CLASS}
-          />
-          <datalist id="item-supplier-options">
-            {suppliers.map((supplier) => (
-              <option key={supplier} value={supplier} />
+        <fieldset className="flex flex-col gap-1.5">
+          <legend className={`${LABEL_CLASS} mb-1.5`}>거래처</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {CHANNELS.map((option) => (
+              <label key={option} className="cursor-pointer">
+                <input
+                  type="radio"
+                  name="channel"
+                  value={option}
+                  checked={channel === option}
+                  onChange={() => setChannel(option)}
+                  className="peer sr-only"
+                />
+                <span className={CHOICE_CLASS}>{CHANNEL_LABELS[option]}</span>
+              </label>
             ))}
-          </datalist>
-        </div>
+          </div>
+        </fieldset>
+
+        {channel === "direct" && (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="item-supplier" className={LABEL_CLASS}>
+              거래처 이름 <span className="font-normal text-muted">(선택)</span>
+            </label>
+            <input
+              id="item-supplier"
+              list="item-supplier-options"
+              value={values.supplier}
+              maxLength={LIMITS.supplierLength}
+              autoComplete="off"
+              placeholder="예: 주류 도매"
+              onChange={(event) => set("supplier", event.target.value)}
+              className={INPUT_CLASS}
+            />
+            <datalist id="item-supplier-options">
+              {suppliers
+                .filter((supplier) => !isCoupang(supplier))
+                .map((supplier) => (
+                  <option key={supplier} value={supplier} />
+                ))}
+            </datalist>
+          </div>
+        )}
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor="item-link" className={LABEL_CLASS}>

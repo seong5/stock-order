@@ -40,7 +40,9 @@ function isHttpsUrl(value: string): boolean {
   }
 }
 
-function isCoupang(supplier: string | null): boolean {
+export const COUPANG_SUPPLIER = "쿠팡";
+
+export function isCoupang(supplier: string | null): boolean {
   const name = supplier?.toLowerCase() ?? "";
   return name.includes("쿠팡") || name.includes("coupang");
 }

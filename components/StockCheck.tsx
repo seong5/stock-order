@@ -169,7 +169,7 @@ export function StockCheck() {
             return (
               <section key={storage} className="flex flex-col">
                 {tab === "all" && (
-                  <h2 className="sticky top-0 z-[1] -mx-4 border-b border-border bg-background px-4 pt-4 pb-1.5 text-base font-bold text-foreground md:top-9 md:mx-0 md:pt-5 md:text-sm">
+                  <h2 className="sticky top-0 z-[1] -mx-4 border-b border-border bg-background px-4 pt-4 pb-1.5 text-lg font-bold text-foreground md:top-9 md:mx-0 md:pt-5">
                     {STORAGE_LABELS[storage]} {group.length}
                   </h2>
                 )}
@@ -258,11 +258,11 @@ function StockRow({ item, onChange, onTogglePick }: RowProps) {
         aria-pressed={picked}
         aria-label={`${item.name} 발주 담기`}
         onClick={() => onTogglePick(item)}
-        className={`h-11 min-w-16 shrink-0 rounded-lg border border-accent px-2 font-semibold md:h-9 md:w-full md:text-sm ${
-          picked ? "bg-accent text-accent-foreground" : "text-accent"
+        className={`h-11 min-w-16 shrink-0 rounded-lg border border-accent px-2 font-semibold whitespace-nowrap md:h-9 md:w-full md:text-sm ${
+          picked ? "bg-surface text-accent" : "bg-accent text-accent-foreground"
         }`}
       >
-        {picked ? `담음 ${item.orderQty}` : "담기"}
+        {picked ? "담기 취소" : "담기"}
       </button>
     </li>
   );
