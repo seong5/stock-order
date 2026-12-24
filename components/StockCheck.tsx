@@ -169,7 +169,7 @@ export function StockCheck() {
             return (
               <section key={storage} className="flex flex-col">
                 {tab === "all" && (
-                  <h2 className="sticky top-0 z-[1] -mx-4 border-b border-border bg-background px-4 pt-4 pb-1.5 text-base font-bold text-foreground md:top-9 md:mx-0 md:pt-5 md:text-sm">
+                  <h2 className="sticky top-0 z-[1] -mx-4 border-b border-border bg-background px-4 pt-4 pb-1.5 text-lg font-bold text-foreground md:top-9 md:mx-0 md:pt-5">
                     {STORAGE_LABELS[storage]} {group.length}
                   </h2>
                 )}

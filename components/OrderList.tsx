@@ -60,14 +60,14 @@ export function OrderList() {
       </div>
 
       {total === 0 ? (
-        <section className="flex flex-col gap-3 rounded-xl border border-dashed border-border p-5">
+        <section className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border p-5 text-center md:py-10">
           <div className="flex flex-col gap-1">
             <h2 className="font-semibold">발주에 담은 품목이 없습니다</h2>
             <p className="text-sm text-muted">재고 체크에서 떨어진 품목의 &quot;발주 담기&quot;를 누르면 여기에 모입니다.</p>
           </div>
           <Link
             href="/"
-            className="flex h-14 items-center justify-center rounded-xl bg-accent text-lg font-semibold text-accent-foreground md:max-w-xs"
+            className="flex h-14 w-full items-center justify-center rounded-xl bg-accent text-lg font-semibold text-accent-foreground md:max-w-xs"
           >
             재고 체크하러 가기
           </Link>
