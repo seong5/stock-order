@@ -1,4 +1,4 @@
-// 발주 목록 화면: 담은 품목을 거래처별 표로 묶고 수량 조절, 상품 보기, 주문 완료, 텍스트 복사를 제공
+// 발주 목록 화면: 담은 품목을 거래처별 표로 묶고 수량 조절, 상품 보기, 품목별·거래처별 주문 완료, 텍스트 복사를 제공
 "use client";
 
 import { useState } from "react";
@@ -12,12 +12,13 @@ type Removed = { id: string; name: string; orderQty: number };
 
 const ROW_GRID =
   "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 md:grid-cols-[minmax(0,1fr)_6rem_8.5rem_6rem] md:gap-x-5";
+const GROUP_BUTTON = "h-11 rounded-lg border bg-surface px-3 text-sm font-semibold md:h-9";
 const COPY_BUTTON = "h-14 w-full rounded-xl border border-border text-lg font-semibold";
 
 export function OrderList() {
   const { items, load, retry, change, saveError, clearSaveError } = useItems();
   const [notice, setNotice] = useState("");
-  const [removed, setRemoved] = useState<Removed | null>(null);
+  const [removed, setRemoved] = useState<Removed[]>([]);
 
   if (load.status === "loading") return <ItemsLoading />;
   if (load.status === "error") return <ItemsLoadError load={load} onRetry={retry} />;
@@ -32,27 +33,31 @@ export function OrderList() {
     } catch {
       setNotice("복사하지 못했습니다. 목록을 길게 눌러 직접 복사해 주세요.");
     }
-    setRemoved(null);
+    setRemoved([]);
   }
 
-  function complete(line: Removed) {
-    change(line.id, { orderQty: null });
-    setRemoved(line);
-    setNotice(`"${line.name}"을(를) 주문 완료로 목록에서 뺐습니다.`);
+  function describe(lines: Removed[], supplier?: string) {
+    return supplier ? `${supplier} ${lines.length}개 품목` : `"${lines[0].name}"`;
+  }
+
+  function complete(lines: Removed[], supplier?: string) {
+    for (const line of lines) change(line.id, { orderQty: null });
+    setRemoved(lines.map(({ id, name, orderQty }) => ({ id, name, orderQty })));
+    setNotice(`${describe(lines, supplier)}을(를) 주문 완료로 목록에서 뺐습니다.`);
   }
 
   function undo() {
-    if (!removed) return;
-    change(removed.id, { orderQty: removed.orderQty });
-    setNotice(`"${removed.name}"을(를) 다시 담았습니다.`);
-    setRemoved(null);
+    if (removed.length === 0) return;
+    for (const line of removed) change(line.id, { orderQty: line.orderQty });
+    setNotice(removed.length > 1 ? `${removed.length}개 품목을 다시 담았습니다.` : `"${removed[0].name}"을(를) 다시 담았습니다.`);
+    setRemoved([]);
   }
 
   return (
     <div className="flex flex-col gap-4">
       <div aria-live="polite" className="flex min-h-12 items-center justify-between gap-3 text-sm text-muted">
         <span>{notice || (total > 0 ? `담은 품목 ${total}개` : "")}</span>
-        {removed && (
+        {removed.length > 0 && (
           <button type="button" onClick={undo} className="h-12 shrink-0 rounded-lg border border-border px-4 font-semibold text-foreground">
             되돌리기
           </button>
@@ -94,17 +99,29 @@ export function OrderList() {
 
               return (
                 <section key={supplier} className="flex flex-col gap-1">
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                     <h2 className="font-semibold">
                       {supplier} <span className="font-normal text-muted">{group.lines.length}</span>
                     </h2>
-                    <button
-                      type="button"
-                      onClick={() => copy([group], supplier)}
-                      className="h-11 shrink-0 rounded-lg px-3 text-sm font-semibold text-accent"
-                    >
-                      이 거래처만 복사
-                    </button>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => copy([group], supplier)}
+                        className={`${GROUP_BUTTON} border-border text-foreground`}
+                      >
+                        이 거래처만 복사
+                      </button>
+                      {group.lines.length > 1 && (
+                        <button
+                          type="button"
+                          aria-label={`${supplier} 품목 ${group.lines.length}개 모두 주문 완료`}
+                          onClick={() => complete(group.lines, supplier)}
+                          className={`${GROUP_BUTTON} border-accent text-accent`}
+                        >
+                          모두 주문 완료
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <ul className="flex flex-col">
                     {group.lines.map((line) => (
@@ -136,7 +153,7 @@ export function OrderList() {
                         <button
                           type="button"
                           aria-label={`${line.name} 주문 완료`}
-                          onClick={() => complete(line)}
+                          onClick={() => complete([line])}
                           className="h-11 rounded-lg bg-accent px-3 font-semibold text-accent-foreground md:h-9 md:w-full md:text-sm"
                         >
                           주문 완료
