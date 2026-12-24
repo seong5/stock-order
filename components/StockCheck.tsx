@@ -258,11 +258,11 @@ function StockRow({ item, onChange, onTogglePick }: RowProps) {
         aria-pressed={picked}
         aria-label={`${item.name} 발주 담기`}
         onClick={() => onTogglePick(item)}
-        className={`h-11 min-w-16 shrink-0 rounded-lg border border-accent px-2 font-semibold md:h-9 md:w-full md:text-sm ${
-          picked ? "bg-accent text-accent-foreground" : "text-accent"
+        className={`h-11 min-w-16 shrink-0 rounded-lg border border-accent px-2 font-semibold whitespace-nowrap md:h-9 md:w-full md:text-sm ${
+          picked ? "bg-surface text-accent" : "bg-accent text-accent-foreground"
         }`}
       >
-        {picked ? `담음 ${item.orderQty}` : "담기"}
+        {picked ? "담기 취소" : "담기"}
       </button>
     </li>
   );
