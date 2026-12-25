@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildOrderList,
   countOrderLines,
+  countSuppliers,
   formatOrderText,
   getPurchaseUrl,
   suggestOrderQty,
@@ -99,6 +100,36 @@ describe("buildOrderList", () => {
 
     expect(coupang.lines[0]).toEqual({ id: "a", name: "소주", orderQty: 1, purchaseUrl: SOJU_SEARCH_URL });
     expect(iceShop.lines[0].purchaseUrl).toBeNull();
+  });
+});
+
+describe("countSuppliers", () => {
+  it("거래처마다 품목 수를 세고 많은 순으로 늘어놓는다", () => {
+    const items = [item({ supplier: "시장" }), item({ supplier: "쿠팡" }), item({ supplier: "쿠팡" })];
+
+    expect(countSuppliers(items)).toEqual([
+      { supplier: "쿠팡", count: 2 },
+      { supplier: "시장", count: 1 },
+    ]);
+  });
+
+  it("앞뒤 공백만 다른 거래처는 하나로 센다", () => {
+    expect(countSuppliers([item({ supplier: " 시장 " }), item({ supplier: "시장" })])).toEqual([
+      { supplier: "시장", count: 2 },
+    ]);
+  });
+
+  it("거래처가 비어 있는 품목은 맨 뒤에 따로 센다", () => {
+    const items = [item({ supplier: null }), item({ supplier: "  " }), item({ supplier: "쿠팡" })];
+
+    expect(countSuppliers(items)).toEqual([
+      { supplier: "쿠팡", count: 1 },
+      { supplier: null, count: 2 },
+    ]);
+  });
+
+  it("품목이 없으면 빈 목록을 돌려준다", () => {
+    expect(countSuppliers([])).toEqual([]);
   });
 });
 
