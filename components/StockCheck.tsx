@@ -1,4 +1,4 @@
-// 재고 체크 화면: 보관 위치 탭과 상태 필터, 표(모바일은 행)에서 현재고 입력과 발주 담기
+// 재고 체크 화면: 보관 위치 탭과 거래처·상태 필터, 표(모바일은 행)에서 현재고 입력과 발주 담기
 "use client";
 
 import { useState } from "react";
@@ -16,7 +16,7 @@ import {
   type Item,
   type Storage,
 } from "@/lib/items";
-import { NO_SUPPLIER_LABEL, suggestOrderQty } from "@/lib/order";
+import { NO_SUPPLIER_LABEL, countSuppliers, normalizeSupplier, suggestOrderQty } from "@/lib/order";
 import { formatCheckedAt } from "@/lib/time";
 
 type StatusKind = "short" | "picked";
@@ -26,6 +26,12 @@ const STATUS_FILTERS: { kind: StatusKind; label: string }[] = [
   { kind: "short", label: "부족" },
   { kind: "picked", label: "담음" },
 ];
+
+const ALL_SUPPLIERS = "all";
+
+function supplierKey(supplier: string | null): string {
+  return supplier === null ? "none" : `name:${supplier}`;
+}
 
 const ROW_GRID =
   "grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 md:grid-cols-[minmax(0,1fr)_4.5rem_3.5rem_3.5rem_5.5rem] md:gap-x-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_4.5rem_3.5rem_3.5rem_minmax(0,1fr)_5.5rem]";
@@ -39,6 +45,7 @@ export function StockCheck() {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<Storage | "all">("all");
   const [status, setStatus] = useState<StatusFilter>(null);
+  const [supplierChoice, setSupplierChoice] = useState(ALL_SUPPLIERS);
 
   if (load.status === "loading") return <ItemsLoading />;
   if (load.status === "error") return <ItemsLoadError load={load} onRetry={retry} />;
@@ -62,9 +69,16 @@ export function StockCheck() {
 
   const summary = summarizeItems(items);
   const keyword = query.trim().toLowerCase();
+  const suppliers = countSuppliers(items).map(({ supplier, count }) => ({
+    key: supplierKey(supplier),
+    label: supplier ?? NO_SUPPLIER_LABEL,
+    count,
+  }));
+  const supplierFilter = suppliers.some(({ key }) => key === supplierChoice) ? supplierChoice : ALL_SUPPLIERS;
   const visible = items.filter(
     (item) =>
       (tab === "all" || item.storage === tab) &&
+      (supplierFilter === ALL_SUPPLIERS || supplierKey(normalizeSupplier(item.supplier)) === supplierFilter) &&
       (status === null || status.ids.has(item.id)) &&
       item.name.toLowerCase().includes(keyword),
   );
@@ -105,18 +119,42 @@ export function StockCheck() {
       </div>
 
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
-        <label htmlFor="stock-search" className="sr-only">
-          품목 이름 검색
-        </label>
-        <input
-          id="stock-search"
-          type="search"
-          value={query}
-          placeholder="품목 이름 검색"
-          autoComplete="off"
-          onChange={(event) => setQuery(event.target.value)}
-          className="h-11 min-w-0 rounded-lg border border-border bg-surface px-3 text-base md:flex-1"
-        />
+        <div className="flex gap-2 md:flex-1">
+          <label htmlFor="stock-search" className="sr-only">
+            품목 이름 검색
+          </label>
+          <input
+            id="stock-search"
+            type="search"
+            value={query}
+            placeholder="품목 이름 검색"
+            autoComplete="off"
+            onChange={(event) => setQuery(event.target.value)}
+            className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 text-base"
+          />
+          {suppliers.length > 1 && (
+            <>
+              <label htmlFor="stock-supplier" className="sr-only">
+                거래처로 골라 보기
+              </label>
+              <select
+                id="stock-supplier"
+                value={supplierFilter}
+                onChange={(event) => setSupplierChoice(event.target.value)}
+                className={`h-11 max-w-[45%] shrink-0 rounded-lg border px-2 text-base font-semibold ${
+                  supplierFilter === ALL_SUPPLIERS ? "border-border bg-surface" : "border-accent bg-accent/10 text-accent"
+                }`}
+              >
+                <option value={ALL_SUPPLIERS}>거래처 전체</option>
+                {suppliers.map(({ key, label, count }) => (
+                  <option key={key} value={key}>
+                    {label} {count}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+        </div>
         <div role="group" aria-label="상태로 골라 보기" className="flex items-center gap-2">
           {STATUS_FILTERS.map(({ kind, label }) => {
             const active = status?.kind === kind;

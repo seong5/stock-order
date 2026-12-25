@@ -27,7 +27,7 @@ export function suggestOrderQty(minQty: number, currentQty: number): number {
   return Math.max(1, minQty - currentQty);
 }
 
-function normalizeSupplier(supplier: string | null): string | null {
+export function normalizeSupplier(supplier: string | null): string | null {
   const trimmed = supplier?.trim() ?? "";
   return trimmed === "" ? null : trimmed;
 }
@@ -75,6 +75,22 @@ export function buildOrderList(items: OrderItem[]): OrderGroup[] {
     ...groups.filter((group) => group.supplier !== null),
     ...groups.filter((group) => group.supplier === null),
   ];
+}
+
+export type SupplierCount = { supplier: string | null; count: number };
+
+export function countSuppliers(items: Pick<OrderItem, "supplier">[]): SupplierCount[] {
+  const counts = new Map<string | null, number>();
+  for (const item of items) {
+    const supplier = normalizeSupplier(item.supplier);
+    counts.set(supplier, (counts.get(supplier) ?? 0) + 1);
+  }
+
+  const named = [...counts]
+    .flatMap(([supplier, count]) => (supplier === null ? [] : [{ supplier, count }]))
+    .sort((a, b) => b.count - a.count || a.supplier.localeCompare(b.supplier, "ko"));
+  const unnamed = counts.get(null);
+  return unnamed === undefined ? named : [...named, { supplier: null, count: unnamed }];
 }
 
 export function countOrderLines(groups: OrderGroup[]): number {
