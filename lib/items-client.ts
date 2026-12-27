@@ -7,7 +7,7 @@ export type ApiResult<T> = { ok: true; data: T } | { ok: false; message: string 
 const NETWORK_ERROR = "연결에 실패했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.";
 const UNKNOWN_ERROR = "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.";
 
-async function request<T>(url: string, method: string, body?: unknown): Promise<ApiResult<T>> {
+export async function request<T>(url: string, method: string, body?: unknown): Promise<ApiResult<T>> {
   try {
     const response = await fetch(url, {
       method,

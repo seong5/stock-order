@@ -1,4 +1,4 @@
-// 발주 목록 화면: 담은 품목을 거래처별 표로 묶고 수량 조절, 상품 보기, 품목별·거래처별 주문 완료, 텍스트 복사를 제공
+// 발주 목록 화면: 담은 품목을 거래처별 표로 묶고 수량 조절, 상품 보기, 품목별·거래처별 주문 완료(주문 기록에 남김), 오늘 주문한 품목, 텍스트 복사를 제공
 "use client";
 
 import { useState } from "react";
@@ -6,9 +6,18 @@ import Link from "next/link";
 import { ItemsLoadError, ItemsLoading, SaveErrorToast } from "@/components/ItemsStatus";
 import { QtyStepper } from "@/components/QtyStepper";
 import { useItems } from "@/components/useItems";
-import { NO_SUPPLIER_LABEL, buildOrderList, countOrderLines, formatOrderText, type OrderGroup } from "@/lib/order";
-
-type Removed = { id: string; name: string; orderQty: number };
+import { useOrders } from "@/components/useOrders";
+import {
+  NO_SUPPLIER_LABEL,
+  buildOrderList,
+  countOrderLines,
+  formatOrderText,
+  type OrderGroup,
+  type OrderLine,
+} from "@/lib/order";
+import { ordersApi } from "@/lib/orders-client";
+import { ordersToday, type OrderRecord } from "@/lib/orders";
+import { formatTime } from "@/lib/time";
 
 const ROW_GRID =
   "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 md:grid-cols-[minmax(0,1fr)_6rem_8.5rem_6rem] md:gap-x-5";
@@ -16,15 +25,17 @@ const GROUP_BUTTON = "h-11 rounded-lg border bg-surface px-3 text-sm font-semibo
 const COPY_BUTTON = "h-14 w-full rounded-xl border border-border text-lg font-semibold";
 
 export function OrderList() {
-  const { items, load, retry, change, saveError, clearSaveError } = useItems();
+  const { items, load, retry, change, batch, saveError, clearSaveError } = useItems();
+  const history = useOrders();
   const [notice, setNotice] = useState("");
-  const [removed, setRemoved] = useState<Removed[]>([]);
+  const [removed, setRemoved] = useState<OrderRecord[]>([]);
 
   if (load.status === "loading") return <ItemsLoading />;
   if (load.status === "error") return <ItemsLoadError load={load} onRetry={retry} />;
 
   const groups = buildOrderList(items);
   const total = countOrderLines(groups);
+  const today = ordersToday(history.orders);
 
   async function copy(target: OrderGroup[], label: string) {
     try {
@@ -36,21 +47,39 @@ export function OrderList() {
     setRemoved([]);
   }
 
-  function describe(lines: Removed[], supplier?: string) {
-    return supplier ? `${supplier} ${lines.length}개 품목` : `"${lines[0].name}"`;
-  }
-
-  function complete(lines: Removed[], supplier?: string) {
-    for (const line of lines) change(line.id, { orderQty: null });
-    setRemoved(lines.map(({ id, name, orderQty }) => ({ id, name, orderQty })));
-    setNotice(`${describe(lines, supplier)}을(를) 주문 완료로 목록에서 뺐습니다.`);
-  }
-
-  function undo() {
-    if (removed.length === 0) return;
-    for (const line of removed) change(line.id, { orderQty: line.orderQty });
-    setNotice(removed.length > 1 ? `${removed.length}개 품목을 다시 담았습니다.` : `"${removed[0].name}"을(를) 다시 담았습니다.`);
+  async function complete(lines: OrderLine[], supplier?: string) {
     setRemoved([]);
+    setNotice("");
+    const result = await batch(
+      new Map(lines.map((line) => [line.id, { orderQty: null }])),
+      () => ordersApi.create(lines.map((line) => ({ itemId: line.id, qty: line.orderQty }))),
+      "주문 완료를 저장하지 못해 되돌렸습니다.",
+    );
+    if (!result.ok) return;
+
+    history.add(result.data.orders);
+    setRemoved(result.data.orders);
+    const target = supplier ? `${supplier} ${lines.length}개 품목` : `"${lines[0].name}"`;
+    setNotice(`${target}을(를) 주문 완료로 기록했습니다.`);
+  }
+
+  async function undo() {
+    if (removed.length === 0) return;
+    const undone = removed;
+    setRemoved([]);
+    setNotice("");
+    const result = await batch(
+      new Map(undone.flatMap((order) => (order.itemId ? [[order.itemId, { orderQty: order.qty }]] : []))),
+      () => ordersApi.undo(undone.map((order) => order.id)),
+      "되돌리지 못했습니다.",
+    );
+    if (!result.ok) {
+      setRemoved(undone);
+      return;
+    }
+
+    history.remove(undone.map((order) => order.id));
+    setNotice(undone.length > 1 ? `${undone.length}개 품목을 다시 담았습니다.` : `"${undone[0].name}"을(를) 다시 담았습니다.`);
   }
 
   return (
@@ -180,6 +209,55 @@ export function OrderList() {
           </aside>
         </div>
       )}
+
+      <section aria-label="오늘 주문 완료" className="flex flex-col gap-1">
+        <div className="flex min-h-11 items-center justify-between gap-3">
+          <h2 className="font-semibold">
+            오늘 주문 완료 {history.load.status === "ready" && <span className="font-normal text-muted">{today.length}</span>}
+          </h2>
+          <Link href="/history" className="flex h-11 shrink-0 items-center text-sm font-semibold text-accent">
+            주문 기록 전체 보기
+          </Link>
+        </div>
+        {history.load.status === "loading" && (
+          <div role="status" aria-label="주문 기록을 불러오는 중" className="h-11 animate-pulse rounded-lg bg-border/50" />
+        )}
+        {history.load.status === "error" && (
+          <div role="alert" className="flex items-center justify-between gap-3 text-sm text-muted">
+            <span>주문 기록을 불러오지 못했습니다.</span>
+            <button
+              type="button"
+              onClick={history.retry}
+              className="h-11 shrink-0 rounded-lg border border-border px-4 font-semibold text-foreground"
+            >
+              다시 시도
+            </button>
+          </div>
+        )}
+        {history.load.status === "ready" && today.length === 0 && (
+          <p className="text-sm text-muted">오늘 주문 완료한 품목이 없습니다.</p>
+        )}
+        {today.length > 0 && (
+          <ul className="flex flex-col">
+            {today.map((order) => (
+              <li
+                key={order.id}
+                className="grid min-h-11 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 rounded-lg px-3 py-1.5 text-muted md:px-4"
+              >
+                <span aria-hidden="true" className="font-bold text-accent">
+                  ✓
+                </span>
+                <span className="min-w-0 break-keep">
+                  {order.name}
+                  <span className="text-sm"> · {order.supplier ?? NO_SUPPLIER_LABEL}</span>
+                </span>
+                <span className="tabular-nums">{order.qty}개</span>
+                <span className="w-12 text-right text-sm tabular-nums">{formatTime(order.orderedAt)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <SaveErrorToast message={saveError} onClose={clearSaveError} />
     </div>

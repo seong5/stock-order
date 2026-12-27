@@ -1,7 +1,7 @@
-// lib/time.ts의 체크 시각 표시 테스트
+// lib/time.ts의 시각 표시 테스트
 
 import { describe, expect, it } from "vitest";
-import { formatCheckedAt } from "./time";
+import { formatCheckedAt, formatDay, formatTime } from "./time";
 
 const now = new Date(2026, 11, 23, 23, 30);
 const iso = (year: number, month: number, day: number, hour: number, minute: number) =>
@@ -24,5 +24,21 @@ describe("formatCheckedAt", () => {
   it("해석할 수 없는 값이면 빈 문자열을 돌려준다", () => {
     expect(formatCheckedAt("", now)).toBe("");
     expect(formatCheckedAt("not-a-date", now)).toBe("");
+  });
+});
+
+describe("formatDay", () => {
+  it("오늘, 어제, 날짜로 보여 준다", () => {
+    expect(formatDay(iso(2026, 12, 23, 0, 5), now)).toBe("오늘");
+    expect(formatDay(iso(2026, 12, 22, 23, 50), now)).toBe("어제");
+    expect(formatDay(iso(2026, 12, 1, 9, 0), now)).toBe("12월 1일");
+    expect(formatDay("not-a-date", now)).toBe("");
+  });
+});
+
+describe("formatTime", () => {
+  it("시와 분을 두 자리로 보여 준다", () => {
+    expect(formatTime(iso(2026, 12, 23, 9, 5))).toBe("09:05");
+    expect(formatTime("")).toBe("");
   });
 });
