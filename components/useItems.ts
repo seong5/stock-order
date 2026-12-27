@@ -1,8 +1,8 @@
-// 품목을 불러오고, 변경을 화면에 먼저 반영한 뒤 저장한다 (실패하면 되돌린다)
+// 품목을 불러오고, 변경을 화면에 먼저 반영한 뒤 저장한다 (실패하면 되돌린다). 여러 품목을 한 요청으로 바꾸는 묶음 저장도 제공
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { itemsApi } from "@/lib/items-client";
+import { itemsApi, type ApiResult } from "@/lib/items-client";
 import type { Item, ItemInput } from "@/lib/items";
 
 export type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "ready" };
@@ -19,6 +19,7 @@ export function useItems() {
   const pending = useRef(new Map<string, Partial<ItemInput>>());
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const latestRequest = useRef(new Map<string, number>());
+  const inflight = useRef(new Map<string, Promise<void>>());
 
   useEffect(() => {
     let cancelled = false;
@@ -46,7 +47,7 @@ export function useItems() {
     setItems((current) => current.map((it) => (it.id === item.id ? item : it)));
   }, []);
 
-  const flush = useCallback(
+  const send = useCallback(
     async (itemId: string) => {
       const changes = pending.current.get(itemId);
       if (!changes) return;
@@ -69,6 +70,48 @@ export function useItems() {
       }
     },
     [replaceItem],
+  );
+
+  const flush = useCallback(
+    (itemId: string) => {
+      const waiting = Promise.all([inflight.current.get(itemId), send(itemId)]).then(() => undefined);
+      inflight.current.set(itemId, waiting);
+      return waiting;
+    },
+    [send],
+  );
+
+  const batch = useCallback(
+    async <T extends { items: Item[] }>(
+      patches: Map<string, Partial<ItemInput>>,
+      request: () => Promise<ApiResult<T>>,
+      failMessage: string,
+    ): Promise<ApiResult<T>> => {
+      setSaveError("");
+      const earlier = [...patches.keys()].map((itemId) => {
+        clearTimeout(timers.current.get(itemId));
+        const waiting = flush(itemId);
+        latestRequest.current.set(itemId, (latestRequest.current.get(itemId) ?? 0) + 1);
+        return waiting;
+      });
+      setItems((current) => current.map((it) => ({ ...it, ...patches.get(it.id) })));
+
+      await Promise.all(earlier);
+      const result = await request();
+      if (result.ok) {
+        for (const item of result.data.items) confirmed.current.set(item.id, item);
+      } else {
+        setSaveError(`${failMessage} ${result.message}`);
+      }
+
+      setItems((current) =>
+        current.map((it) =>
+          patches.has(it.id) && !pending.current.has(it.id) ? (confirmed.current.get(it.id) ?? it) : it,
+        ),
+      );
+      return result;
+    },
+    [flush],
   );
 
   const change = useCallback(
@@ -102,5 +145,5 @@ export function useItems() {
     setItems(next);
   }, []);
 
-  return { items, load, retry, change, saveError, clearSaveError: () => setSaveError(""), setItems: setItemsAndConfirm };
+  return { items, load, retry, change, batch, saveError, clearSaveError: () => setSaveError(""), setItems: setItemsAndConfirm };
 }
