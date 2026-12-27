@@ -1,4 +1,4 @@
-// 재고 체크 화면: 보관 위치 탭과 거래처·상태 필터, 표(모바일은 행)에서 현재고 입력과 발주 담기
+// 재고 체크 화면: 보관 위치 탭과 거래처·상태 필터, 표(모바일은 행)에서 현재고 입력과 발주 담기, 최근 주문한 품목 표시
 "use client";
 
 import { useState } from "react";
@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ItemsLoadError, ItemsLoading, SaveErrorToast } from "@/components/ItemsStatus";
 import { QtyInput } from "@/components/QtyInput";
 import { useItems } from "@/components/useItems";
+import { useOrders } from "@/components/useOrders";
 import {
   STORAGES,
   STORAGE_LABELS,
@@ -17,6 +18,7 @@ import {
   type Storage,
 } from "@/lib/items";
 import { NO_SUPPLIER_LABEL, countSuppliers, normalizeSupplier, suggestOrderQty } from "@/lib/order";
+import { formatRecentOrder, latestOrderByItem, type OrderRecord } from "@/lib/orders";
 import { formatCheckedAt } from "@/lib/time";
 
 type StatusKind = "short" | "picked";
@@ -42,6 +44,7 @@ function matches(item: Item, kind: StatusKind): boolean {
 
 export function StockCheck() {
   const { items, load, retry, change, saveError, clearSaveError } = useItems();
+  const { orders } = useOrders();
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<Storage | "all">("all");
   const [status, setStatus] = useState<StatusFilter>(null);
@@ -68,6 +71,7 @@ export function StockCheck() {
   }
 
   const summary = summarizeItems(items);
+  const lastOrders = latestOrderByItem(orders);
   const keyword = query.trim().toLowerCase();
   const suppliers = countSuppliers(items).map(({ supplier, count }) => ({
     key: supplierKey(supplier),
@@ -213,7 +217,13 @@ export function StockCheck() {
                 )}
                 <ul className="flex flex-col">
                   {group.map((item) => (
-                    <StockRow key={item.id} item={item} onChange={change} onTogglePick={togglePick} />
+                    <StockRow
+                      key={item.id}
+                      item={item}
+                      lastOrder={lastOrders.get(item.id)}
+                      onChange={change}
+                      onTogglePick={togglePick}
+                    />
                   ))}
                 </ul>
               </section>
@@ -229,11 +239,12 @@ export function StockCheck() {
 
 type RowProps = {
   item: Item;
+  lastOrder: OrderRecord | undefined;
   onChange: (itemId: string, changes: { currentQty: number }) => void;
   onTogglePick: (item: Item) => void;
 };
 
-function StockRow({ item, onChange, onTogglePick }: RowProps) {
+function StockRow({ item, lastOrder, onChange, onTogglePick }: RowProps) {
   const managed = isQtyManaged(item);
   const short = shortageQty(item);
   const picked = item.orderQty !== null;
@@ -259,6 +270,7 @@ function StockRow({ item, onChange, onTogglePick }: RowProps) {
           {checkedAt && `${checkedAt} · `}
           {supplier}
         </span>
+        {lastOrder && <span className="text-xs font-semibold text-accent">{formatRecentOrder(lastOrder)}</span>}
       </div>
 
       <span className="hidden truncate text-sm text-muted lg:block">{supplier}</span>
