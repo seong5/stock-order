@@ -1,9 +1,9 @@
-// 발주 목록 화면: 담은 품목을 거래처별 표로 묶고 수량 조절, 상품 보기, 품목별·거래처별 주문 완료(주문 기록에 남김), 오늘 주문한 품목, 텍스트 복사를 제공
+// 발주 목록 화면: 담은 품목을 거래처별 표로 묶고 수량 조절, 상품 보기, 빼기(기록 없이 담기 취소), 품목별·거래처별 주문 완료(주문 기록에 남김), 오늘 주문한 품목, 텍스트 복사를 제공
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
-import { ItemsLoadError, ItemsLoading, SaveErrorToast } from "@/components/ItemsStatus";
+import { ItemsLoadError, ItemsLoading, NoticeToast, SaveErrorToast } from "@/components/ItemsStatus";
 import { QtyStepper } from "@/components/QtyStepper";
 import { useItems } from "@/components/useItems";
 import { useOrders } from "@/components/useOrders";
@@ -20,7 +20,7 @@ import { ordersToday, type OrderRecord } from "@/lib/orders";
 import { formatTime } from "@/lib/time";
 
 const ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 md:grid-cols-[minmax(0,1fr)_6rem_8.5rem_6rem] md:gap-x-5";
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 md:grid-cols-[minmax(0,1fr)_6rem_8.5rem_9.5rem] md:gap-x-5";
 const GROUP_BUTTON = "h-11 rounded-lg border bg-surface px-3 text-sm font-semibold md:h-9";
 const COPY_BUTTON = "h-14 w-full rounded-xl border border-border text-lg font-semibold";
 
@@ -29,6 +29,7 @@ export function OrderList() {
   const history = useOrders();
   const [notice, setNotice] = useState("");
   const [removed, setRemoved] = useState<OrderRecord[]>([]);
+  const [unpicked, setUnpicked] = useState<OrderLine | null>(null);
 
   if (load.status === "loading") return <ItemsLoading />;
   if (load.status === "error") return <ItemsLoadError load={load} onRetry={retry} />;
@@ -45,10 +46,19 @@ export function OrderList() {
       setNotice("복사하지 못했습니다. 목록을 길게 눌러 직접 복사해 주세요.");
     }
     setRemoved([]);
+    setUnpicked(null);
+  }
+
+  function unpick(line: OrderLine) {
+    change(line.id, { orderQty: null });
+    setRemoved([]);
+    setUnpicked(line);
+    setNotice(`"${line.name}"을(를) 발주 목록에서 뺐습니다.`);
   }
 
   async function complete(lines: OrderLine[], supplier?: string) {
     setRemoved([]);
+    setUnpicked(null);
     setNotice("");
     const result = await batch(
       new Map(lines.map((line) => [line.id, { orderQty: null }])),
@@ -64,6 +74,12 @@ export function OrderList() {
   }
 
   async function undo() {
+    if (unpicked) {
+      change(unpicked.id, { orderQty: unpicked.orderQty });
+      setNotice(`"${unpicked.name}"을(를) 다시 담았습니다.`);
+      setUnpicked(null);
+      return;
+    }
     if (removed.length === 0) return;
     const undone = removed;
     setRemoved([]);
@@ -75,6 +91,7 @@ export function OrderList() {
     );
     if (!result.ok) {
       setRemoved(undone);
+      setNotice(`${undone.length > 1 ? `${undone.length}개 품목` : `"${undone[0].name}"`}을(를) 아직 되돌리지 못했습니다.`);
       return;
     }
 
@@ -84,14 +101,7 @@ export function OrderList() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div aria-live="polite" className="flex min-h-12 items-center justify-between gap-3 text-sm text-muted">
-        <span>{notice || (total > 0 ? `담은 품목 ${total}개` : "")}</span>
-        {removed.length > 0 && (
-          <button type="button" onClick={undo} className="h-12 shrink-0 rounded-lg border border-border px-4 font-semibold text-foreground">
-            되돌리기
-          </button>
-        )}
-      </div>
+      {total > 0 && <p className="text-sm text-muted">담은 품목 {total}개</p>}
 
       {total === 0 ? (
         <section className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border p-5 text-center md:py-10">
@@ -107,8 +117,8 @@ export function OrderList() {
           </Link>
         </section>
       ) : (
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
-          <button type="button" onClick={() => copy(groups, "전체")} className={`${COPY_BUTTON} lg:hidden`}>
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:gap-6">
+          <button type="button" onClick={() => copy(groups, "전체")} className={`${COPY_BUTTON} xl:hidden`}>
             전체 목록 복사
           </button>
 
@@ -169,7 +179,7 @@ export function OrderList() {
                         ) : (
                           <span aria-hidden="true" />
                         )}
-                        <div className="w-[9.5rem] md:w-full">
+                        <div className="w-full max-w-[9.5rem] md:max-w-none">
                           <QtyStepper
                             compact
                             id={`order-qty-${line.id}`}
@@ -179,14 +189,24 @@ export function OrderList() {
                             onChange={(orderQty) => change(line.id, { orderQty })}
                           />
                         </div>
-                        <button
-                          type="button"
-                          aria-label={`${line.name} 주문 완료`}
-                          onClick={() => complete([line])}
-                          className="h-11 rounded-lg bg-accent px-3 font-semibold text-accent-foreground md:h-9 md:w-full md:text-sm"
-                        >
-                          주문 완료
-                        </button>
+                        <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
+                          <button
+                            type="button"
+                            aria-label={`${line.name} 발주 목록에서 빼기`}
+                            onClick={() => unpick(line)}
+                            className="h-11 shrink-0 rounded-lg border border-border bg-surface px-3 font-semibold whitespace-nowrap text-muted md:h-9 md:px-2.5 md:text-sm"
+                          >
+                            빼기
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`${line.name} 주문 완료`}
+                            onClick={() => complete([line])}
+                            className="h-11 rounded-lg bg-accent px-3 font-semibold whitespace-nowrap text-accent-foreground md:h-9 md:flex-1 md:text-sm"
+                          >
+                            주문 완료
+                          </button>
+                        </div>
                       </li>
                     ))}
                   </ul>
@@ -197,7 +217,7 @@ export function OrderList() {
 
           <aside
             aria-label="복사용 텍스트"
-            className="sticky top-6 hidden w-72 shrink-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4 lg:flex"
+            className="sticky top-6 hidden w-72 shrink-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4 xl:flex"
           >
             <h2 className="font-semibold">복사용 텍스트</h2>
             <pre className="max-h-[50vh] overflow-y-auto font-sans text-sm whitespace-pre-wrap text-muted">
@@ -259,6 +279,16 @@ export function OrderList() {
         )}
       </section>
 
+      <NoticeToast
+        message={saveError ? "" : notice}
+        actionLabel={removed.length > 0 || unpicked ? "되돌리기" : undefined}
+        onAction={undo}
+        onClose={() => {
+          setNotice("");
+          setRemoved([]);
+          setUnpicked(null);
+        }}
+      />
       <SaveErrorToast message={saveError} onClose={clearSaveError} />
     </div>
   );
