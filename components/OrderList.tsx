@@ -20,9 +20,9 @@ import { ordersToday, type OrderRecord } from "@/lib/orders";
 import { formatTime } from "@/lib/time";
 
 const ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 md:grid-cols-[minmax(0,1fr)_6rem_8.5rem_9.5rem] md:gap-x-5";
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 md:grid-cols-[minmax(0,1fr)_6.5rem_8.5rem_9.5rem] md:gap-x-5";
 const GROUP_BUTTON = "h-11 rounded-lg border bg-surface px-3 text-sm font-semibold md:h-9";
-const COPY_BUTTON = "h-14 w-full rounded-xl border border-border text-lg font-semibold";
+const COPY_BUTTON = "h-12 w-full rounded-lg border border-border bg-surface font-semibold";
 
 export function OrderList() {
   const { items, load, retry, change, batch, saveError, clearSaveError } = useItems();
@@ -101,7 +101,20 @@ export function OrderList() {
 
   return (
     <div className="flex flex-col gap-4">
-      {total > 0 && <p className="text-sm text-muted">담은 품목 {total}개</p>}
+      {total > 0 && (
+        <div className="flex min-h-11 xl:min-h-0 items-center justify-between gap-3">
+          <p className="text-sm text-muted">
+            담은 품목 <span className="tabular-nums">{total}</span>개
+          </p>
+          <button
+            type="button"
+            onClick={() => copy(groups, "전체")}
+            className={`${GROUP_BUTTON} border-border px-4 text-foreground xl:hidden`}
+          >
+            전체 목록 복사
+          </button>
+        </div>
+      )}
 
       {total === 0 ? (
         <section className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border p-5 text-center md:py-10">
@@ -118,10 +131,6 @@ export function OrderList() {
         </section>
       ) : (
         <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:gap-6">
-          <button type="button" onClick={() => copy(groups, "전체")} className={`${COPY_BUTTON} xl:hidden`}>
-            전체 목록 복사
-          </button>
-
           <div className="flex min-w-0 flex-1 flex-col gap-4">
             <div
               aria-hidden="true"
@@ -172,7 +181,7 @@ export function OrderList() {
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`${line.name} 상품 페이지 새 창으로 열기`}
-                            className="flex h-11 shrink-0 items-center text-sm font-semibold text-accent md:h-9"
+                            className="flex h-11 shrink-0 items-center justify-self-start rounded-lg border border-accent/40 px-3 text-sm font-semibold whitespace-nowrap text-accent hover:bg-accent/5 md:h-9 md:px-2.5"
                           >
                             상품 보기 ↗
                           </a>
