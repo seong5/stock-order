@@ -1,4 +1,4 @@
-// 재고 체크 화면: 보관 위치 탭과 거래처·상태 필터, 표(모바일은 행)에서 현재고 입력과 발주 담기, 최근 주문한 품목 표시
+// 재고 체크 화면: 보관 위치 탭과 거래처·상태 필터, 표(모바일은 행)에서 현재고 입력과 발주 담기, 최근 주문한 품목 표시, 담은 품목이 있으면 발주 목록으로 가는 하단 바
 "use client";
 
 import { useState } from "react";
@@ -179,9 +179,6 @@ export function StockCheck() {
               </button>
             );
           })}
-          <Link href="/order" className="ml-auto flex h-11 shrink-0 items-center px-2 text-sm font-semibold text-accent">
-            발주 목록 ›
-          </Link>
         </div>
       </div>
 
@@ -232,7 +229,22 @@ export function StockCheck() {
         </div>
       )}
 
-      <SaveErrorToast message={saveError} onClose={clearSaveError} />
+      {summary.picked > 0 && (
+        <Link
+          href="/order"
+          className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[3] mt-2 flex h-14 items-center justify-between gap-3 rounded-xl bg-accent px-5 font-semibold text-accent-foreground shadow-lg md:bottom-4"
+        >
+          <span>
+            담은 품목 <span className="tabular-nums">{summary.picked}</span>개
+          </span>
+          <span aria-hidden="true" className="text-sm">
+            발주 목록 보기 ›
+          </span>
+          <span className="sr-only">발주 목록 보기</span>
+        </Link>
+      )}
+
+      <SaveErrorToast message={saveError} onClose={clearSaveError} raised={summary.picked > 0} />
     </div>
   );
 }
