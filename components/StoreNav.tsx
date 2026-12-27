@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 const TABS = [
   { href: "/", label: "재고 체크" },
   { href: "/order", label: "발주 목록" },
+  { href: "/history", label: "주문 기록" },
   { href: "/items", label: "품목 관리" },
 ];
 
