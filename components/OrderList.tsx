@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ItemsLoadError, ItemsLoading, SaveErrorToast } from "@/components/ItemsStatus";
+import { ItemsLoadError, ItemsLoading, NoticeToast, SaveErrorToast } from "@/components/ItemsStatus";
 import { QtyStepper } from "@/components/QtyStepper";
 import { useItems } from "@/components/useItems";
 import { useOrders } from "@/components/useOrders";
@@ -75,6 +75,7 @@ export function OrderList() {
     );
     if (!result.ok) {
       setRemoved(undone);
+      setNotice(`${undone.length > 1 ? `${undone.length}개 품목` : `"${undone[0].name}"`}을(를) 아직 되돌리지 못했습니다.`);
       return;
     }
 
@@ -84,14 +85,7 @@ export function OrderList() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div aria-live="polite" className="flex min-h-12 items-center justify-between gap-3 text-sm text-muted">
-        <span>{notice || (total > 0 ? `담은 품목 ${total}개` : "")}</span>
-        {removed.length > 0 && (
-          <button type="button" onClick={undo} className="h-12 shrink-0 rounded-lg border border-border px-4 font-semibold text-foreground">
-            되돌리기
-          </button>
-        )}
-      </div>
+      {total > 0 && <p className="text-sm text-muted">담은 품목 {total}개</p>}
 
       {total === 0 ? (
         <section className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border p-5 text-center md:py-10">
@@ -259,6 +253,15 @@ export function OrderList() {
         )}
       </section>
 
+      <NoticeToast
+        message={saveError ? "" : notice}
+        actionLabel={removed.length > 0 ? "되돌리기" : undefined}
+        onAction={undo}
+        onClose={() => {
+          setNotice("");
+          setRemoved([]);
+        }}
+      />
       <SaveErrorToast message={saveError} onClose={clearSaveError} />
     </div>
   );
