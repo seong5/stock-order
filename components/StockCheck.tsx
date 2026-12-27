@@ -276,14 +276,21 @@ function StockRow({ item, lastOrder, counted, onChange, onTogglePick }: RowProps
     <li
       className={`${counted ? ROW_GRID_COUNTED : ROW_GRID_UNCOUNTED} rounded-lg px-3 py-2.5 md:min-h-12 md:px-4 md:py-1 ${
         picked
-          ? "bg-accent/5 shadow-[inset_3px_0_0_var(--accent)]"
+          ? "bg-accent/10"
           : short > 0
             ? "bg-danger/5 shadow-[inset_3px_0_0_var(--danger)]"
             : "md:hover:bg-subtle"
       }`}
     >
       <div className={`flex min-w-0 flex-col ${managed ? "" : "col-span-2 md:col-span-1"}`}>
-        <span className="font-semibold break-keep md:font-medium">{item.name}</span>
+        <span className="font-semibold break-keep md:font-medium">
+          {picked && (
+            <span aria-hidden="true" className="mr-1 font-bold text-accent">
+              ✓
+            </span>
+          )}
+          {item.name}
+        </span>
         {managed && (
           <span className="text-sm text-muted md:hidden">
             기준 {item.minQty}
