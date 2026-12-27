@@ -97,7 +97,7 @@ export function ItemsManager() {
             return (
               <section key={storage} className="flex flex-col">
                 <h2 className="sticky top-0 z-[1] border-b border-border bg-background pt-4 pb-1.5 text-base font-bold text-foreground md:top-9 md:px-4 md:pt-5 md:text-sm">
-                  {STORAGE_LABELS[storage]} {group.length}
+                  {STORAGE_LABELS[storage]} <span className="font-normal text-muted tabular-nums">{group.length}</span>
                 </h2>
                 <ul className="flex flex-col">
                   {group.map((item) => {
