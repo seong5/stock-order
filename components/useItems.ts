@@ -2,8 +2,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useReportPickedCount } from "@/components/PickedCount";
 import { itemsApi, type ApiResult } from "@/lib/items-client";
-import type { Item, ItemInput } from "@/lib/items";
+import { summarizeItems, type Item, type ItemInput } from "@/lib/items";
 
 export type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "ready" };
 
@@ -14,6 +15,8 @@ export function useItems() {
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
   const [reloadCount, setReloadCount] = useState(0);
   const [saveError, setSaveError] = useState("");
+
+  useReportPickedCount(load.status === "ready" ? summarizeItems(items).picked : null);
 
   const confirmed = useRef(new Map<string, Item>());
   const pending = useRef(new Map<string, Partial<ItemInput>>());

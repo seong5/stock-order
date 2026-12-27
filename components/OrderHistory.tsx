@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { ItemsLoadError, ItemsLoading } from "@/components/ItemsStatus";
+import { useLoadPickedCount } from "@/components/PickedCount";
 import { useOrders } from "@/components/useOrders";
 import { NO_SUPPLIER_LABEL } from "@/lib/order";
 import { ORDER_LIMITS, groupOrdersByDay } from "@/lib/orders";
@@ -12,6 +13,7 @@ const ROW_GRID = "grid grid-cols-[minmax(0,1fr)_4rem_3.5rem] items-center gap-x-
 
 export function OrderHistory() {
   const { orders, load, retry } = useOrders();
+  useLoadPickedCount();
 
   if (load.status === "loading") return <ItemsLoading />;
   if (load.status === "error") return <ItemsLoadError load={load} onRetry={retry} />;

@@ -3,16 +3,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { usePickedCount } from "@/components/PickedCount";
+
+const ORDER_HREF = "/order";
 
 const TABS = [
   { href: "/", label: "재고 체크" },
-  { href: "/order", label: "발주 목록" },
+  { href: ORDER_HREF, label: "발주 목록" },
   { href: "/history", label: "주문 기록" },
   { href: "/items", label: "품목 관리" },
 ];
 
 export function StoreNav() {
   const pathname = usePathname();
+  const picked = usePickedCount() ?? 0;
 
   return (
     <nav
@@ -24,19 +28,27 @@ export function StoreNav() {
         <ul className="flex flex-1 md:flex-none lg:flex-col lg:gap-1">
           {TABS.map((tab) => {
             const active = pathname === tab.href;
+            const badge = tab.href === ORDER_HREF && picked > 0;
 
             return (
               <li key={tab.href} className="flex-1 md:flex-none">
                 <Link
                   href={tab.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex h-14 items-center justify-center font-semibold md:border-b-2 md:px-4 lg:h-12 lg:justify-start lg:rounded-lg lg:border-b-0 lg:px-3 ${
+                  className={`flex h-14 items-center justify-center gap-1 font-semibold whitespace-nowrap md:gap-1.5 md:border-b-2 md:px-4 lg:h-12 lg:justify-start lg:rounded-lg lg:border-b-0 lg:px-3 ${
                     active
                       ? "text-accent md:border-accent lg:bg-surface"
                       : "text-muted md:border-transparent lg:hover:bg-surface"
                   }`}
                 >
                   {tab.label}
+                  {badge && (
+                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-bold text-accent-foreground tabular-nums">
+                      <span className="sr-only">담은 품목 </span>
+                      {picked}
+                      <span className="sr-only">개</span>
+                    </span>
+                  )}
                 </Link>
               </li>
             );

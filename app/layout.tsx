@@ -2,6 +2,7 @@
 
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { PickedCountProvider } from "@/components/PickedCount";
 import { StoreNav } from "@/components/StoreNav";
 import "./globals.css";
 
@@ -16,12 +17,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className="h-full antialiased">
       <body className="flex min-h-full flex-col lg:flex-row">
-        <Suspense fallback={null}>
-          <StoreNav />
-        </Suspense>
-        <main className="mx-auto flex w-full max-w-md min-w-0 flex-1 flex-col gap-6 px-4 pt-6 pb-24 md:max-w-3xl md:px-6 md:pb-10 lg:max-w-5xl lg:px-8">
-          {children}
-        </main>
+        <PickedCountProvider>
+          <Suspense fallback={null}>
+            <StoreNav />
+          </Suspense>
+          <main className="mx-auto flex w-full max-w-md min-w-0 flex-1 flex-col gap-6 px-4 pt-6 pb-24 md:max-w-3xl md:px-6 md:pb-10 lg:max-w-5xl lg:px-8">
+            {children}
+          </main>
+        </PickedCountProvider>
       </body>
     </html>
   );
