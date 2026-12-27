@@ -278,7 +278,7 @@ function StockRow({ item, lastOrder, counted, onChange, onTogglePick }: RowProps
         picked
           ? "bg-accent/10"
           : short > 0
-            ? "bg-danger/5 shadow-[inset_3px_0_0_var(--danger)]"
+            ? "bg-danger/10"
             : "md:hover:bg-subtle"
       }`}
     >
