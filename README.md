@@ -1,36 +1,114 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 재고 발주 (stock-order)
 
-## Getting Started
+소규모 주점 사장님이 떨어진 품목을 눌러 담으면 거래처별 발주 목록으로 정리해 주고, 구매처(주로 쿠팡) 상품 페이지로 바로 이동하게 해 주는 웹 도구입니다.
 
-First, run the development server:
+배포 주소: https://stockorder-tau.vercel.app
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+로그인 없이 바로 열립니다. 품목이 하나도 없으면 품목 관리의 "예시 품목으로 시작하기"로 바로 써 볼 수 있습니다.
+
+## 누구의 어떤 문제인가
+
+오픈 3개월 차 주점 사장님 한 분이 사용자입니다.
+
+- 발주할 품목을 손으로 적고, 쿠팡에서 품목마다 다시 검색해 주문하고 있었습니다.
+- 수량을 전부 세지 않습니다. 떨어진 것만 적고, 쪽파나 문어 같은 재료는 개수가 아니라 눈으로 보고 판단합니다.
+- 마감 직후에 전체를 훑기도 하고, 근무 중에 품목 한두 개만 고치기도 합니다. 마감 직후 체크는 1분 안에 끝나야 합니다.
+- 재고 체크는 휴대폰으로, 발주 확인은 노트북으로도 합니다.
+
+그래서 재고 수량을 관리하는 도구가 아니라, 떨어진 것을 빨리 담고 주문할 곳으로 바로 보내 주는 도구로 만들었습니다.
+
+## 사용 흐름
+
+1. **재고 체크**에서 떨어진 품목의 "담기"를 누릅니다. 수량을 세는 품목은 현재고를 적으면 부족분이 발주 수량으로 제안됩니다.
+2. **발주 목록**에서 담은 품목을 거래처별로 확인하고 수량을 고칩니다.
+3. "상품 보기"로 쿠팡 상품 페이지를 열어 주문합니다. 쿠팡이 아닌 거래처는 목록을 텍스트로 복사해 보냅니다.
+4. "주문 완료"를 누르면 목록에서 빠지고 **주문 기록**에 남습니다. 재고 체크에는 "어제 주문 · 2개"처럼 표시되어 배송을 기다리는 동안 다시 담는 일을 막습니다.
+
+| 재고 체크 (휴대폰) | 발주 목록 (PC) |
+| --- | --- |
+| <img src="docs/images/stock-check-mobile.png" alt="휴대폰의 재고 체크 화면. 보관 위치 탭과 검색, 품목마다 담기 버튼이 있다" width="240"> | <img src="docs/images/order-list-pc.png" alt="PC의 발주 목록 화면. 담은 품목이 시장과 쿠팡 두 거래처로 묶여 있고, 품목마다 상품 보기, 수량 조절, 빼기, 주문 완료가 있다" width="560"> |
+
+## 화면
+
+| 주소 | 화면 | 주 기기 |
+| --- | --- | --- |
+| `/` | 재고 체크: 보관 위치 탭, 이름 검색, 거래처·부족·담음으로 골라 보기 | 휴대폰 |
+| `/order` | 발주 목록: 거래처별 묶음, 수량 조절, 상품 보기, 주문 완료, 텍스트 복사 | PC |
+| `/history` | 주문 기록: 최근 90일을 날짜별, 거래처별로 보기 (읽기 전용) | PC |
+| `/items` | 품목 관리: 등록, 수정, 삭제. 쿠팡 앱의 공유 글을 붙여 넣으면 이름과 링크를 함께 채움 | PC |
+
+네 화면 모두 모바일(767px 이하), 태블릿(768~1023px), PC(1024px 이상) 세 구간에 대응합니다.
+
+## 만들지 않은 것
+
+기능을 늘리기보다 한 사람의 흐름을 끝까지 잇는 데 집중했습니다.
+
+- **로그인과 권한 관리**: 매장 한 곳만 쓰므로 뺐습니다. 대신 사이트 주소를 아는 사람은 누구나 보고 고칠 수 있다는 점을 감수했습니다.
+- **부족한 품목 자동 담기**: 눈으로 보고 판단하는 재료가 많아, 사장님이 직접 담는 방식으로 정했습니다.
+- **쿠팡 장바구니 자동 담기와 자동 주문**: 공개 API가 없어 상품 페이지로 이동하는 링크까지만 만들었습니다.
+- **통계, 원가·매출 분석, 입고 확인**: 주문 기록은 "주문 완료를 눌렀다"는 기록일 뿐이고, 실제 결제나 입고 여부는 확인하지 않습니다.
+
+결정이 바뀐 과정과 이유는 [PROMPTS.md](PROMPTS.md)에 적었습니다.
+
+## 구조
+
+- Next.js (App Router), TypeScript, Tailwind CSS
+- Supabase (Postgres): 저장소 역할만 합니다. Auth, Realtime, Storage는 쓰지 않습니다.
+- Vitest: 발주 계산, 주문 기록 묶기, 입력 검증 같은 `lib/`의 순수 함수를 테스트합니다.
+- Vercel 배포, GitHub Actions로 PR과 `main` 푸시마다 린트, 테스트, 빌드를 실행합니다.
+
+지킨 경계는 다음과 같습니다.
+
+- 브라우저는 Supabase를 직접 부르지 않습니다. 모든 읽기와 쓰기는 Route Handler(`app/api/items`, `app/api/orders`)를 거칩니다.
+- 테이블은 `items`와 `orders` 둘입니다. RLS를 켜고 정책을 두지 않아 외부에서 직접 읽고 쓸 수 없습니다. 자세한 구조는 [docs/erd.md](docs/erd.md)에 있습니다.
+- 매장 ID와 service role 키는 서버 환경 변수에만 두고, 주소, 응답, 로그에 내보내지 않습니다.
+- 입력은 서버에서 검증하고, DB 오류 원문은 응답과 로그에 남기지 않습니다.
+- 현재고 변경과 발주 담기는 화면에 먼저 반영하고, 저장에 실패하면 되돌린 뒤 알립니다.
+
+```
+app/          페이지와 Route Handler
+components/   화면 컴포넌트와 데이터 훅
+lib/          발주 계산, 검증, 시간 표기 같은 순수 함수와 테스트
+supabase/     테이블 정의 (schema.sql)
+docs/         데이터 구조
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 실행 방법
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Supabase 프로젝트를 만들고 SQL 편집기에서 `supabase/schema.sql`을 실행합니다.
+2. `.env.example`을 `.env.local`로 복사해 값을 채웁니다.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   | 변수 | 값 |
+   | --- | --- |
+   | `SUPABASE_URL` | Supabase 프로젝트 주소 |
+   | `SUPABASE_SERVICE_ROLE_KEY` | service role 키 (서버에서만 씁니다) |
+   | `STORE_ID` | 매장을 구분하는 UUID. 소문자여야 합니다 |
 
-## Learn More
+   `STORE_ID`는 아래 명령으로 만들 수 있습니다.
 
-To learn more about Next.js, take a look at the following resources:
+   ```bash
+   uuidgen | tr 'A-Z' 'a-z'
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+3. 설치하고 실행합니다.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   ```bash
+   npm install
+   npm run dev
+   ```
 
-## Deploy on Vercel
+   http://localhost:3000 을 엽니다.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+그 밖의 명령은 다음과 같습니다.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm test        # 테스트
+npm run lint    # 린트
+npm run build   # 빌드
+```
+
+## 문서
+
+- [CLAUDE.md](CLAUDE.md): 사용자, 범위, 구조, 작업 규칙
+- [PROMPTS.md](PROMPTS.md): AI와 작업하며 방향을 정한 프롬프트, AI 결과를 고치거나 받아들이지 않은 사례
+- [docs/erd.md](docs/erd.md): 데이터 구조
