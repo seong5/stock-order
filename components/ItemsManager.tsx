@@ -161,7 +161,12 @@ export function ItemsManager() {
           key={dialog.key}
           item={dialog.item}
           suppliers={suppliers}
-          onCreated={(item) => setItems(sortItems([...items, item]))}
+          onCreated={(item, keepOpen) => {
+            setItems(sortItems([...items, item]));
+            if (keepOpen) return;
+            setNotice(`"${item.name}"을(를) 등록했습니다.`);
+            setDialog(null);
+          }}
           onUpdated={(item) => {
             setItems(sortItems(items.map((it) => (it.id === item.id ? item : it))));
             setNotice(`"${item.name}"을(를) 수정했습니다.`);
