@@ -137,7 +137,7 @@ export function ItemFormDialog({ item, suppliers, onCreated, onUpdated, onDelete
       ref={dialogRef}
       onClose={onClose}
       aria-labelledby="item-form-title"
-      className="m-auto max-h-[92dvh] w-[min(100%-1.5rem,26rem)] overflow-y-auto rounded-2xl border border-border bg-surface p-5 text-foreground backdrop:bg-black/60"
+      className="m-auto max-h-[92dvh] w-[min(100%-1.5rem,26rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-5 text-foreground backdrop:bg-black/60"
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <div className="flex items-center justify-between gap-3">

@@ -4,9 +4,10 @@
 import { useState } from "react";
 import { ItemFormDialog } from "@/components/ItemFormDialog";
 import { ItemsLoadError, ItemsLoading } from "@/components/ItemsStatus";
+import { StorageHeading } from "@/components/StorageHeading";
 import { useItems } from "@/components/useItems";
 import { itemsApi } from "@/lib/items-client";
-import { STORAGES, STORAGE_LABELS, isQtyManaged, isShort, sortItems, type Item } from "@/lib/items";
+import { STORAGES, isQtyManaged, shortageQty, sortItems, type Item } from "@/lib/items";
 import { NO_SUPPLIER_LABEL } from "@/lib/order";
 
 type DialogState = { item: Item | null; key: number } | null;
@@ -49,6 +50,9 @@ export function ItemsManager() {
 
   return (
     <div className="flex flex-col gap-4">
+      {items.length > 0 && (
+        <p className="-mt-4 text-sm text-muted">품목을 누르면 수정하거나 삭제할 수 있습니다.</p>
+      )}
       <div className="flex flex-col gap-3 md:flex-row-reverse md:items-center md:justify-between">
         <button type="button" onClick={() => openDialog(null)} className={`${PRIMARY_BUTTON} md:h-12 md:w-auto md:px-6 md:text-base`}>
           품목 추가
@@ -96,13 +100,11 @@ export function ItemsManager() {
 
             return (
               <section key={storage} className="flex flex-col">
-                <h2 className="sticky top-0 z-[1] border-b border-border bg-background pt-4 pb-1.5 text-base font-bold text-foreground md:top-9 md:px-4 md:pt-5 md:text-sm">
-                  {STORAGE_LABELS[storage]} {group.length}
-                </h2>
+                <StorageHeading storage={storage} count={group.length} />
                 <ul className="flex flex-col">
                   {group.map((item) => {
                     const managed = isQtyManaged(item);
-                    const short = isShort(item);
+                    const short = shortageQty(item);
                     const supplier = item.supplier ?? NO_SUPPLIER_LABEL;
 
                     return (
@@ -114,22 +116,20 @@ export function ItemsManager() {
                           className={`${ROW_GRID} flex min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-lg px-3 py-2 text-left hover:bg-subtle active:bg-subtle md:px-4 md:py-1`}
                         >
                           <span className="truncate font-semibold md:font-medium">{item.name}</span>
-                          <span className="truncate text-sm text-muted md:hidden">
+                          <span className="flex min-w-0 gap-x-2.5 text-sm text-muted md:hidden">
                             {managed && (
                               <>
-                                <span className={short ? "font-semibold text-danger" : undefined}>
-                                  현재고 {item.currentQty}
-                                  {short ? " 부족" : ""}
-                                </span>
-                                {" / "}기준 {item.minQty} ·{" "}
+                                <span className="shrink-0">현재 {item.currentQty}</span>
+                                <span className="shrink-0">기준 {item.minQty}</span>
+                                {short > 0 && <span className="shrink-0 font-semibold text-danger">부족 {short}</span>}
                               </>
                             )}
-                            {supplier}
+                            <span className="truncate">{supplier}</span>
                           </span>
                           <span className="hidden truncate text-sm text-muted md:block">{supplier}</span>
-                          <span className={`hidden text-center tabular-nums md:block ${short ? "font-bold text-danger" : ""}`}>
+                          <span className={`hidden text-center tabular-nums md:block ${short > 0 ? "font-bold text-danger" : ""}`}>
                             {managed ? item.currentQty : ""}
-                            {short && <span className="sr-only"> 부족</span>}
+                            {short > 0 && <span className="sr-only"> 부족</span>}
                           </span>
                           <span className="hidden text-center tabular-nums md:block">{managed ? item.minQty : ""}</span>
                         </button>
@@ -139,7 +139,7 @@ export function ItemsManager() {
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`${item.name} 상품 페이지 새 창으로 열기`}
-                            className={`${LINK_CELL} flex items-center rounded-lg px-4 text-sm font-semibold text-accent hover:bg-subtle active:bg-subtle`}
+                            className={`${LINK_CELL} flex items-center rounded-lg px-4 text-sm font-semibold text-foreground hover:bg-subtle active:bg-subtle`}
                           >
                             상품 보기 ↗
                           </a>

@@ -5,6 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ItemsLoadError, ItemsLoading, NoticeToast, SaveErrorToast } from "@/components/ItemsStatus";
 import { QtyStepper } from "@/components/QtyStepper";
+import { SLIP, SLIP_HEAD, SLIP_ROW } from "@/components/slip";
 import { useItems } from "@/components/useItems";
 import { useOrders } from "@/components/useOrders";
 import {
@@ -12,6 +13,7 @@ import {
   buildOrderList,
   countOrderLines,
   formatOrderText,
+  isCoupang,
   type OrderGroup,
   type OrderLine,
 } from "@/lib/order";
@@ -20,9 +22,10 @@ import { ordersToday, type OrderRecord } from "@/lib/orders";
 import { formatTime } from "@/lib/time";
 
 const ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 md:grid-cols-[minmax(0,1fr)_6rem_8.5rem_9.5rem] md:gap-x-5";
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 md:grid-cols-[minmax(0,1fr)_6.5rem_8.5rem_9.5rem] md:gap-x-5";
 const GROUP_BUTTON = "h-11 rounded-lg border bg-surface px-3 text-sm font-semibold md:h-9";
-const COPY_BUTTON = "h-14 w-full rounded-xl border border-border text-lg font-semibold";
+
+const COPY_BUTTON = "h-12 w-full rounded-lg border border-border bg-surface font-semibold";
 
 export function OrderList() {
   const { items, load, retry, change, batch, saveError, clearSaveError } = useItems();
@@ -101,7 +104,20 @@ export function OrderList() {
 
   return (
     <div className="flex flex-col gap-4">
-      {total > 0 && <p className="text-sm text-muted">담은 품목 {total}개</p>}
+      {total > 0 && (
+        <div className="flex min-h-11 xl:min-h-0 items-center justify-between gap-3">
+          <p className="text-sm text-muted">
+            담은 품목 <span className="tabular-nums">{total}</span>개
+          </p>
+          <button
+            type="button"
+            onClick={() => copy(groups, "전체")}
+            className={`${GROUP_BUTTON} border-border px-4 text-foreground xl:hidden`}
+          >
+            전체 목록 복사
+          </button>
+        </div>
+      )}
 
       {total === 0 ? (
         <section className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border p-5 text-center md:py-10">
@@ -111,21 +127,17 @@ export function OrderList() {
           </div>
           <Link
             href="/"
-            className="flex h-14 w-full items-center justify-center rounded-xl bg-accent text-lg font-semibold text-accent-foreground md:max-w-xs"
+            className="flex h-14 w-full items-center justify-center rounded-xl bg-foreground text-lg font-semibold text-background md:max-w-xs"
           >
             재고 체크하러 가기
           </Link>
         </section>
       ) : (
         <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:gap-6">
-          <button type="button" onClick={() => copy(groups, "전체")} className={`${COPY_BUTTON} xl:hidden`}>
-            전체 목록 복사
-          </button>
-
           <div className="flex min-w-0 flex-1 flex-col gap-4">
             <div
               aria-hidden="true"
-              className={`${ROW_GRID} sticky top-0 z-[1] hidden h-9 border-b border-border bg-background px-4 text-xs font-semibold text-muted md:grid`}
+              className={`${ROW_GRID} sticky top-0 z-[1] hidden h-9 border-x border-transparent bg-background px-4 text-xs font-semibold text-muted md:grid`}
             >
               <span>품목</span>
               <span>구매처</span>
@@ -137,19 +149,22 @@ export function OrderList() {
               const supplier = group.supplier ?? NO_SUPPLIER_LABEL;
 
               return (
-                <section key={supplier} className="flex flex-col gap-1">
-                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                    <h2 className="font-semibold">
-                      {supplier} <span className="font-normal text-muted">{group.lines.length}</span>
+                <section key={supplier} className={SLIP}>
+                  <div className={SLIP_HEAD}>
+                    <h2 className="flex min-h-11 items-center gap-2 text-lg font-bold md:min-h-9">
+                      {supplier}
+                      <span className="text-sm font-normal text-muted tabular-nums">{group.lines.length}개</span>
                     </h2>
                     <div className="flex shrink-0 items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => copy([group], supplier)}
-                        className={`${GROUP_BUTTON} border-border text-foreground`}
-                      >
-                        이 거래처만 복사
-                      </button>
+                      {!isCoupang(group.supplier) && (
+                        <button
+                          type="button"
+                          onClick={() => copy([group], supplier)}
+                          className={`${GROUP_BUTTON} border-border text-foreground`}
+                        >
+                          이 거래처만 복사
+                        </button>
+                      )}
                       {group.lines.length > 1 && (
                         <button
                           type="button"
@@ -164,7 +179,7 @@ export function OrderList() {
                   </div>
                   <ul className="flex flex-col">
                     {group.lines.map((line) => (
-                      <li key={line.id} className={`${ROW_GRID} rounded-lg px-3 py-2.5 md:min-h-12 md:px-4 md:py-1 md:hover:bg-subtle`}>
+                      <li key={line.id} className={`${ROW_GRID} ${SLIP_ROW} px-3 py-2.5 md:min-h-12 md:px-4 md:py-1 md:hover:bg-subtle`}>
                         <span className="min-w-0 font-semibold break-keep md:font-medium">{line.name}</span>
                         {line.purchaseUrl ? (
                           <a
@@ -172,7 +187,7 @@ export function OrderList() {
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`${line.name} 상품 페이지 새 창으로 열기`}
-                            className="flex h-11 shrink-0 items-center text-sm font-semibold text-accent md:h-9"
+                            className="flex h-11 shrink-0 items-center justify-self-start rounded-lg border border-border px-3 text-sm font-semibold whitespace-nowrap text-foreground hover:bg-subtle md:h-9 md:px-2.5"
                           >
                             상품 보기 ↗
                           </a>
@@ -194,7 +209,7 @@ export function OrderList() {
                             type="button"
                             aria-label={`${line.name} 발주 목록에서 빼기`}
                             onClick={() => unpick(line)}
-                            className="h-11 shrink-0 rounded-lg border border-border bg-surface px-3 font-semibold whitespace-nowrap text-muted md:h-9 md:px-2.5 md:text-sm"
+                            className="h-11 shrink-0 rounded-lg px-2 font-semibold whitespace-nowrap text-muted underline decoration-border underline-offset-4 md:h-9 md:text-sm"
                           >
                             빼기
                           </button>
@@ -230,20 +245,26 @@ export function OrderList() {
         </div>
       )}
 
-      <section aria-label="오늘 주문 완료" className="flex flex-col gap-1">
-        <div className="flex min-h-11 items-center justify-between gap-3">
-          <h2 className="font-semibold">
-            오늘 주문 완료 {history.load.status === "ready" && <span className="font-normal text-muted">{today.length}</span>}
+      <section aria-label="오늘 주문 완료" className={SLIP}>
+        <div className={SLIP_HEAD}>
+          <h2 className="flex min-h-11 items-center gap-2 font-semibold text-muted md:min-h-9">
+            오늘 주문 완료
+            {history.load.status === "ready" && (
+              <span className="text-sm font-normal tabular-nums">{today.length}개</span>
+            )}
           </h2>
-          <Link href="/history" className="flex h-11 shrink-0 items-center text-sm font-semibold text-accent">
+          <Link
+            href="/history"
+            className="flex h-11 shrink-0 items-center px-2 text-sm font-semibold underline decoration-border underline-offset-4 md:h-9"
+          >
             주문 기록 전체 보기
           </Link>
         </div>
         {history.load.status === "loading" && (
-          <div role="status" aria-label="주문 기록을 불러오는 중" className="h-11 animate-pulse rounded-lg bg-border/50" />
+          <div role="status" aria-label="주문 기록을 불러오는 중" className="m-3 h-11 animate-pulse rounded-lg bg-border/50" />
         )}
         {history.load.status === "error" && (
-          <div role="alert" className="flex items-center justify-between gap-3 text-sm text-muted">
+          <div role="alert" className="flex items-center justify-between gap-3 py-2 pr-2 pl-3 text-sm text-muted md:pl-4">
             <span>주문 기록을 불러오지 못했습니다.</span>
             <button
               type="button"
@@ -255,21 +276,21 @@ export function OrderList() {
           </div>
         )}
         {history.load.status === "ready" && today.length === 0 && (
-          <p className="text-sm text-muted">오늘 주문 완료한 품목이 없습니다.</p>
+          <p className="px-3 py-3 text-sm text-muted md:px-4">오늘 주문 완료한 품목이 없습니다.</p>
         )}
         {today.length > 0 && (
           <ul className="flex flex-col">
             {today.map((order) => (
               <li
                 key={order.id}
-                className="grid min-h-11 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 rounded-lg px-3 py-1.5 text-muted md:px-4"
+                className={`${SLIP_ROW} grid min-h-11 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 px-3 py-1.5 text-muted md:px-4`}
               >
                 <span aria-hidden="true" className="font-bold text-accent">
                   ✓
                 </span>
                 <span className="min-w-0 break-keep">
                   {order.name}
-                  <span className="text-sm"> · {order.supplier ?? NO_SUPPLIER_LABEL}</span>
+                  <span className="ml-2 text-sm">{order.supplier ?? NO_SUPPLIER_LABEL}</span>
                 </span>
                 <span className="tabular-nums">{order.qty}개</span>
                 <span className="w-12 text-right text-sm tabular-nums">{formatTime(order.orderedAt)}</span>

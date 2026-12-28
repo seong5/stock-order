@@ -35,10 +35,10 @@ export function StoreNav() {
                 <Link
                   href={tab.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex h-14 items-center justify-center gap-1 font-semibold whitespace-nowrap md:gap-1.5 md:border-b-2 md:px-4 lg:h-12 lg:justify-start lg:rounded-lg lg:border-b-0 lg:px-3 ${
+                  className={`flex h-14 items-center justify-center gap-1 border-t-2 font-semibold whitespace-nowrap md:gap-1.5 md:border-t-0 md:border-b-2 md:px-4 lg:h-12 lg:justify-start lg:rounded-lg lg:border-b-0 lg:px-3 ${
                     active
-                      ? "text-accent md:border-accent lg:bg-surface"
-                      : "text-muted md:border-transparent lg:hover:bg-surface"
+                      ? "border-foreground font-bold text-foreground lg:bg-surface"
+                      : "border-transparent text-muted hover:text-foreground lg:hover:bg-surface"
                   }`}
                 >
                   {tab.label}
