@@ -10,6 +10,9 @@
   --accent: #166534;
   --accent-foreground: #ffffff;
   --danger: #b91c1c;
+  --fridge: #0e7490;
+  --freezer: #3730a3;
+  --room: #a16207;
   color-scheme: light;
 }
 
@@ -23,6 +26,9 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-danger: var(--danger);
+  --color-fridge: var(--fridge);
+  --color-freezer: var(--freezer);
+  --color-room: var(--room);
 }
 
 html {
@@ -30,7 +36,7 @@ html {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--foreground);
   outline-offset: 2px;
 }
 

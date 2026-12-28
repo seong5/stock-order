@@ -37,7 +37,7 @@ export function StoreNav() {
                   aria-current={active ? "page" : undefined}
                   className={`flex h-14 items-center justify-center gap-1 border-t-2 font-semibold whitespace-nowrap md:gap-1.5 md:border-t-0 md:border-b-2 md:px-4 lg:h-12 lg:justify-start lg:rounded-lg lg:border-b-0 lg:px-3 ${
                     active
-                      ? "border-accent text-accent lg:bg-surface"
+                      ? "border-foreground font-bold text-foreground lg:bg-surface"
                       : "border-transparent text-muted hover:text-foreground lg:hover:bg-surface"
                   }`}
                 >
