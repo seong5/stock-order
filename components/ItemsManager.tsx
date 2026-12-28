@@ -1,4 +1,4 @@
-// 품목 관리 화면: 보관 위치별 표, 등록·수정 창 열기, 예시 품목 채우기
+// 품목 관리 화면: 보관 위치별 표, 이름 검색, 등록·수정 창 열기, 예시 품목 채우기
 "use client";
 
 import { useState } from "react";
@@ -22,6 +22,7 @@ export function ItemsManager() {
   const { items, load, retry, setItems } = useItems();
   const [dialog, setDialog] = useState<DialogState>(null);
   const [notice, setNotice] = useState("");
+  const [query, setQuery] = useState("");
   const [samplePending, setSamplePending] = useState(false);
   const [sampleError, setSampleError] = useState("");
 
@@ -47,18 +48,37 @@ export function ItemsManager() {
   if (load.status === "error") return <ItemsLoadError load={load} onRetry={retry} />;
 
   const suppliers = [...new Set(items.flatMap((item) => (item.supplier ? [item.supplier] : [])))];
+  const keyword = query.trim().toLowerCase();
+  const visible = items.filter((item) => item.name.toLowerCase().includes(keyword));
+  const countLabel = keyword ? `${items.length}개 중 ${visible.length}개` : `등록한 품목 ${items.length}개`;
 
   return (
     <div className="flex flex-col gap-4">
       {items.length > 0 && (
         <p className="-mt-4 text-sm text-muted">품목을 누르면 수정하거나 삭제할 수 있습니다.</p>
       )}
-      <div className="flex flex-col gap-3 md:flex-row-reverse md:items-center md:justify-between">
+      <div className="flex flex-col gap-3 md:flex-row-reverse md:items-center md:gap-4">
         <button type="button" onClick={() => openDialog(null)} className={`${PRIMARY_BUTTON} md:h-12 md:w-auto md:px-6 md:text-base`}>
           품목 추가
         </button>
-        <p aria-live="polite" className="min-h-5 text-sm text-muted">
-          {notice || (items.length > 0 ? `등록한 품목 ${items.length}개` : "")}
+        {items.length > 0 && (
+          <>
+            <label htmlFor="items-search" className="sr-only">
+              품목 이름 검색
+            </label>
+            <input
+              id="items-search"
+              type="search"
+              value={query}
+              placeholder="품목 이름 검색"
+              autoComplete="off"
+              onChange={(event) => setQuery(event.target.value)}
+              className="h-11 w-full min-w-0 rounded-lg border border-border bg-surface px-3 text-base md:h-12 md:w-64"
+            />
+          </>
+        )}
+        <p aria-live="polite" className="min-h-5 text-sm text-muted md:flex-1">
+          {notice || (items.length > 0 ? countLabel : "")}
         </p>
       </div>
 
@@ -79,6 +99,10 @@ export function ItemsManager() {
             </p>
           )}
         </section>
+      ) : visible.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-border p-5 text-center text-muted">
+          &quot;{query.trim()}&quot;에 맞는 품목이 없습니다.
+        </p>
       ) : (
         <div className="flex flex-col">
           <div
@@ -95,7 +119,7 @@ export function ItemsManager() {
           </div>
 
           {STORAGES.map((storage) => {
-            const group = items.filter((item) => item.storage === storage);
+            const group = visible.filter((item) => item.storage === storage);
             if (group.length === 0) return null;
 
             return (
@@ -161,7 +185,12 @@ export function ItemsManager() {
           key={dialog.key}
           item={dialog.item}
           suppliers={suppliers}
-          onCreated={(item) => setItems(sortItems([...items, item]))}
+          onCreated={(item, keepOpen) => {
+            setItems(sortItems([...items, item]));
+            if (keepOpen) return;
+            setNotice(`"${item.name}"을(를) 등록했습니다.`);
+            setDialog(null);
+          }}
           onUpdated={(item) => {
             setItems(sortItems(items.map((it) => (it.id === item.id ? item : it))));
             setNotice(`"${item.name}"을(를) 수정했습니다.`);

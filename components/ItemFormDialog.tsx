@@ -1,4 +1,4 @@
-// 품목 등록·수정 창 (쿠팡·직접 거래 선택, 쿠팡 공유 글 붙여 넣기, 삭제 포함)
+// 품목 등록·수정 창 (쿠팡·직접 거래 선택, 쿠팡 공유 글 붙여 넣기, 등록 후 닫기 또는 이어서 입력, 삭제 포함)
 "use client";
 
 import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
@@ -11,7 +11,7 @@ import { parseShareText } from "@/lib/share";
 type Props = {
   item: Item | null;
   suppliers: string[];
-  onCreated: (item: Item) => void;
+  onCreated: (item: Item, keepOpen: boolean) => void;
   onUpdated: (item: Item) => void;
   onDeleted: (itemId: string) => void;
   onClose: () => void;
@@ -19,6 +19,7 @@ type Props = {
 
 type Channel = "coupang" | "direct";
 
+const KEEP_OPEN = "continue";
 const CHANNELS: Channel[] = ["coupang", "direct"];
 const CHANNEL_LABELS: Record<Channel, string> = { coupang: "쿠팡", direct: "직접 거래" };
 
@@ -76,6 +77,7 @@ export function ItemFormDialog({ item, suppliers, onCreated, onUpdated, onDelete
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    const keepOpen = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === KEEP_OPEN;
     const quantityManaged = values.minQty > 0;
     const coupangSupplier = item && isCoupang(item.supplier) ? item.supplier : COUPANG_SUPPLIER;
     const parsed = parseNewItem({
@@ -115,7 +117,8 @@ export function ItemFormDialog({ item, suppliers, onCreated, onUpdated, onDelete
       setError(result.message);
       return;
     }
-    onCreated(result.data.item);
+    onCreated(result.data.item, keepOpen);
+    if (!keepOpen) return;
     setValues((current) => ({ ...current, name: "", link: "", minQty: 0, currentQty: 0 }));
     setCurrentQtyTouched(false);
     setNotice(`"${name}"을(를) 등록했습니다. 이어서 입력할 수 있습니다.`);
@@ -297,6 +300,17 @@ export function ItemFormDialog({ item, suppliers, onCreated, onUpdated, onDelete
         >
           {pending ? "저장 중…" : item ? "저장" : "등록"}
         </button>
+
+        {!item && (
+          <button
+            type="submit"
+            value={KEEP_OPEN}
+            disabled={pending}
+            className="h-12 w-full rounded-lg border border-border font-semibold disabled:opacity-60"
+          >
+            등록하고 계속
+          </button>
+        )}
 
         {item && !confirmingDelete && (
           <button
