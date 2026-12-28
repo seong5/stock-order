@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { ItemsLoadError, ItemsLoading } from "@/components/ItemsStatus";
 import { useLoadPickedCount } from "@/components/PickedCount";
+import { SLIP, SLIP_HEAD, SLIP_ROW } from "@/components/slip";
 import { useOrders } from "@/components/useOrders";
 import { NO_SUPPLIER_LABEL } from "@/lib/order";
 import { ORDER_LIMITS, groupOrdersByDay } from "@/lib/orders";
@@ -29,7 +30,7 @@ export function OrderHistory() {
         </div>
         <Link
           href="/order"
-          className="flex h-14 w-full items-center justify-center rounded-xl bg-accent text-lg font-semibold text-accent-foreground md:max-w-xs"
+          className="flex h-14 w-full items-center justify-center rounded-xl bg-foreground text-lg font-semibold text-background md:max-w-xs"
         >
           발주 목록 보기
         </Link>
@@ -38,14 +39,14 @@ export function OrderHistory() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <p className="text-sm text-muted">
+    <div className="flex flex-col gap-2">
+      <p className="-mt-4 text-sm text-muted">
         &quot;주문 완료&quot;를 누른 기록입니다. 최근 {ORDER_LIMITS.keepDays}일까지 보여 줍니다.
       </p>
 
       <div
         aria-hidden="true"
-        className={`${ROW_GRID} sticky top-0 z-[1] -mb-2 hidden h-9 border-b border-border bg-background px-4 text-xs font-semibold text-muted md:grid`}
+        className={`${ROW_GRID} sticky top-0 z-[2] hidden h-9 border-x border-b border-x-transparent border-b-border bg-background px-4 text-xs font-semibold text-muted md:grid`}
       >
         <span>품목</span>
         <span className="text-right">수량</span>
@@ -53,23 +54,29 @@ export function OrderHistory() {
       </div>
 
       {days.map((day) => (
-        <section key={day.key} className="flex flex-col gap-2">
-          <h2 className="text-lg font-bold">
-            {day.label} <span className="font-normal text-muted">{day.count}</span>
+        <section key={day.key} className="flex flex-col gap-3">
+          <h2 className="sticky top-0 z-[1] -mx-4 flex items-center gap-2 bg-background px-4 pt-4 pb-1 text-lg font-bold md:top-9 md:mx-0 md:px-0">
+            {day.label}
+            <span className="text-sm font-normal text-muted tabular-nums">{day.count}개</span>
           </h2>
           {day.groups.map((group) => {
             const supplier = group.supplier ?? NO_SUPPLIER_LABEL;
 
             return (
-              <div key={supplier} className="flex flex-col">
-                <h3 className="px-3 text-sm font-semibold text-muted md:px-4">{supplier}</h3>
+              <div key={supplier} className={SLIP}>
+                <h3 className={`${SLIP_HEAD} min-h-10 font-semibold`}>
+                  <span className="flex items-center gap-2">
+                    {supplier}
+                    <span className="text-sm font-normal text-muted tabular-nums">{group.orders.length}개</span>
+                  </span>
+                </h3>
                 <ul className="flex flex-col">
                   {group.orders.map((order) => (
-                    <li key={order.id} className={`${ROW_GRID} min-h-11 rounded-lg px-3 py-1.5 md:px-4 md:hover:bg-subtle`}>
-                      <span className="min-w-0 font-semibold break-keep md:font-medium">{order.name}</span>
-                      <span className="text-right tabular-nums">
+                    <li key={order.id} className={`${ROW_GRID} ${SLIP_ROW} min-h-11 px-3 py-1.5 md:px-4 md:hover:bg-subtle`}>
+                      <span className="min-w-0 break-keep">{order.name}</span>
+                      <span className="text-right font-bold tabular-nums">
                         {order.qty}
-                        <span className="text-sm text-muted">개</span>
+                        <span className="text-sm font-normal text-muted">개</span>
                       </span>
                       <span className="text-right text-sm text-muted tabular-nums">{formatTime(order.orderedAt)}</span>
                     </li>
